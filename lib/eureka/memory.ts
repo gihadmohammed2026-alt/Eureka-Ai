@@ -1,0 +1,62 @@
+import type { ChatMessage } from './types';
+
+// Conversation memory + compression. Summarizes older messages when a conversation
+// grows long, keeping only recent messages + a running summary.
+
+const MAX_RECENT_MESSAGES = 8;
+const COMPRESS_AFTER = 14;
+
+export interface CompressedHistory {
+  summary: string;
+  recentMessages: ChatMessage[];
+  compressed: boolean;
+  messagesBeforeCompression: number;
+}
+
+function summarizeMessages(messages: ChatMessage[]): string {
+  const parts = messages.map((m) => {
+    const role = m.role === 'user' ? 'User' : m.role === 'assistant' ? 'Assistant' : 'System';
+    const content = m.content.length > 200 ? m.content.slice(0, 200) + '…' : m.content;
+    return `${role}: ${content}`;
+  });
+  return `Prior conversation summary: ${parts.join(' | ')}`;
+}
+
+export function compressHistory(
+  messages: ChatMessage[]
+): CompressedHistory {
+  if (messages.length <= COMPRESS_AFTER) {
+    return {
+      summary: '',
+      recentMessages: messages,
+      compressed: false,
+      messagesBeforeCompression: messages.length,
+    };
+  }
+
+  const toCompress = messages.slice(0, messages.length - MAX_RECENT_MESSAGES);
+  const recent = messages.slice(messages.length - MAX_RECENT_MESSAGES);
+  const summary = summarizeMessages(toCompress);
+
+  return {
+    summary,
+    recentMessages: recent,
+    compressed: true,
+    messagesBeforeCompression: messages.length,
+  };
+}
+
+export function buildContextMessages(
+  summary: string,
+  recent: ChatMessage[]
+): { role: 'system' | 'user' | 'assistant'; content: string }[] {
+  const context: { role: 'system' | 'user' | 'assistant'; content: string }[] = [];
+  if (summary) {
+    context.push({ role: 'system', content: summary });
+  }
+  for (const m of recent) {
+    if (m.role === 'system' && summary) continue; // skip raw system if summarized
+    context.push({ role: m.role, content: m.content });
+  }
+  return context;
+}
