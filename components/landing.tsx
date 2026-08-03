@@ -68,12 +68,15 @@ export function Landing({ onStart }: LandingProps) {
 
       {/* Nav */}
       <header className="relative z-10 flex items-center justify-between px-6 py-4 max-w-7xl mx-auto">
-        <div className="flex items-center gap-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-            <Sparkles className="h-5 w-5" />
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-11 items-center rounded-md bg-sidebar px-3 shadow-sm">
+            <img
+              src="/eureka-digital-wordmark-white.svg"
+              alt="Eureka Digital"
+              className="h-7 w-auto"
+            />
           </div>
-          <span className="text-lg font-semibold">Eureka AI</span>
-          <Badge variant="secondary" className="ml-1 text-[10px]">Gateway</Badge>
+          <Badge variant="secondary" className="text-[10px]">AI Gateway</Badge>
         </div>
         <Button onClick={onStart} className="gap-2">
           Launch app

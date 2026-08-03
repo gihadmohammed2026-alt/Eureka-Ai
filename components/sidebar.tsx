@@ -7,7 +7,6 @@ import {
   MessageSquare,
   Pin,
   Trash2,
-  Sparkles,
   BarChart3,
   Settings,
   PanelLeftClose,
@@ -137,7 +136,7 @@ export function Sidebar({
 
   if (collapsed && !mobileOpen) {
     return (
-      <div className="hidden md:flex w-14 shrink-0 flex-col items-center gap-2 border-r border-border bg-sidebar py-3">
+      <div className="hidden md:flex w-14 shrink-0 flex-col items-center gap-2 border-r border-white/10 bg-sidebar py-3 text-sidebar-foreground">
         <Button variant="ghost" size="icon" onClick={onToggleCollapse} className="h-9 w-9">
           <PanelLeft className="h-4 w-4" />
         </Button>
@@ -166,30 +165,24 @@ export function Sidebar({
       )}
       <aside
         className={cn(
-          'fixed md:relative z-50 md:z-auto inset-y-0 left-0 flex w-72 shrink-0 flex-col border-r border-border bg-sidebar transition-transform md:transition-none',
+          'fixed md:relative z-50 md:z-auto inset-y-0 left-0 flex w-64 shrink-0 flex-col border-r border-white/10 bg-sidebar text-sidebar-foreground transition-transform md:transition-none',
           mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
         )}
       >
         {/* Brand */}
-        <div className="flex items-center gap-2 px-4 h-14 border-b border-border">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Sparkles className="h-4 w-4" />
-          </div>
-          <div className="flex-1">
-            <div className="text-sm font-semibold leading-tight">Eureka AI</div>
-            <div className="text-[10px] text-muted-foreground">Smart AI Gateway</div>
-          </div>
-          <Button variant="ghost" size="icon" className="h-8 w-8 hidden md:flex" onClick={onToggleCollapse}>
+        <div className="flex h-14 items-center gap-3 border-b border-white/10 px-4">
+          <img src="/eureka-digital-wordmark-white.svg" alt="Eureka Digital" className="h-7 w-auto max-w-[150px] flex-1 object-contain object-left" />
+          <Button variant="ghost" size="icon" className="hidden h-8 w-8 text-white/70 hover:bg-white/10 hover:text-white md:flex" onClick={onToggleCollapse}>
             <PanelLeftClose className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="icon" className="h-8 w-8 md:hidden" onClick={onMobileClose}>
+          <Button variant="ghost" size="icon" className="h-8 w-8 text-white/70 hover:bg-white/10 hover:text-white md:hidden" onClick={onMobileClose}>
             <X className="h-4 w-4" />
           </Button>
         </div>
 
         {/* New chat */}
         <div className="p-3">
-          <Button onClick={onNew} className="w-full justify-start gap-2" variant="outline">
+          <Button onClick={onNew} className="w-full justify-start gap-2 shadow-sm">
             <Plus className="h-4 w-4" />
             New chat
           </Button>
@@ -203,7 +196,7 @@ export function Sidebar({
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Search chats"
-              className="h-9 pl-8 text-sm bg-background"
+              className="h-9 rounded-md border-border bg-background pl-8 text-sm shadow-none"
             />
           </div>
         </div>
@@ -241,12 +234,12 @@ export function Sidebar({
         )}
 
         {/* Nav */}
-        <div className="px-3 pb-2 flex gap-2">
+        <div className="space-y-1 px-3 pb-2">
           <Button
             variant={view === 'chat' ? 'secondary' : 'ghost'}
             size="sm"
             onClick={() => onViewChange('chat')}
-            className="flex-1 justify-start gap-2 text-xs"
+            className="w-full justify-start gap-2 text-xs"
           >
             <MessageSquare className="h-3.5 w-3.5" />
             Chats
@@ -255,7 +248,7 @@ export function Sidebar({
             variant={view === 'analytics' ? 'secondary' : 'ghost'}
             size="sm"
             onClick={() => onViewChange('analytics')}
-            className="flex-1 justify-start gap-2 text-xs"
+            className="w-full justify-start gap-2 text-xs"
           >
             <BarChart3 className="h-3.5 w-3.5" />
             Analytics
@@ -351,7 +344,7 @@ export function Sidebar({
         </ScrollArea>
 
         {/* Footer */}
-        <div className="border-t border-border p-3">
+        <div className="border-t border-white/10 p-3">
           <Button
             variant={view === 'settings' ? 'secondary' : 'ghost'}
             size="sm"
@@ -399,8 +392,8 @@ function ConversationItem({
   return (
     <div
       className={cn(
-        'group flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm cursor-pointer transition-colors',
-        active ? 'bg-primary/10 text-foreground' : 'hover:bg-muted/60 text-muted-foreground'
+        'group flex items-center gap-2 rounded-md px-2.5 py-2 text-sm cursor-pointer transition-colors',
+        active ? 'bg-primary text-primary-foreground' : 'text-sidebar-foreground/65 hover:bg-white/10 hover:text-sidebar-foreground'
       )}
       onClick={() => onSelect(c.id)}
     >
