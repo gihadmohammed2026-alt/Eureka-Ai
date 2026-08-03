@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { ChevronDown, FileText, Loader2, Microscope, Paperclip, Send, Sparkles, X } from 'lucide-react';
+import { FileText, Loader2, Microscope, Paperclip, Send, Sparkles, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
@@ -114,7 +114,7 @@ export function ChatInput({ onSend, disabled, streaming, compareMode, onToggleCo
           <input ref={fileInputRef} type="file" multiple accept={ACCEPTED_EXTENSIONS.map((extension) => `.${extension}`).join(',')} onChange={handleFiles} className="sr-only" aria-label="Attach text files" />
           <Button type="button" variant="ghost" size="icon" className="h-8 w-8" title="Attach text files" disabled={disabled || readingFiles} onClick={() => fileInputRef.current?.click()}>{readingFiles ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}</Button>
           <PromptTemplatePicker onPick={setValue} disabled={disabled} />
-          <Button type="button" variant="ghost" size="sm" className="h-8 gap-1.5 text-xs font-normal" disabled={disabled}><Sparkles className="h-3.5 w-3.5 text-primary" /> Auto route <ChevronDown className="h-3 w-3" /></Button>
+          <span className="flex h-8 items-center gap-1.5 px-2 text-xs text-muted-foreground" title="Eureka selects the best available model automatically"><Sparkles className="h-3.5 w-3.5 text-primary" /> Auto route</span>
           <div className="ml-auto flex items-center gap-1.5">
             <Button type="button" variant={researchMode ? 'secondary' : 'ghost'} size="sm" className="h-8 gap-1.5 text-xs" onClick={() => onToggleResearch?.(!researchMode)} disabled={disabled} aria-pressed={researchMode}><Microscope className={cn('h-3.5 w-3.5', researchMode && 'text-primary')} /><span className="hidden sm:inline">Research</span></Button>
             <CompareModelPicker value={compareSelection} enabled={!!compareMode} disabled={disabled} onChange={onCompareSelectionChange} onEnabledChange={(enabled) => onToggleCompare?.(enabled)} />

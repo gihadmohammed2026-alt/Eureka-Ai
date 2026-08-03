@@ -13,7 +13,7 @@ import { checkSkills } from './skills';
 import { checkCache, storeInCache } from './cache';
 import { routeRequest, estimateBaselineCost } from './router';
 import { compressHistory, buildContextMessages } from './memory';
-import { generateResponse } from './responder';
+import { generateResponse } from './responder-live';
 
 export interface OrchestrateInput {
   prompt: string;

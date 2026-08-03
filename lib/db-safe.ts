@@ -1,0 +1,169 @@
+'use client';
+
+import * as remote from './db';
+import { isSupabaseConfigured } from './supabase';
+import type { ChatMessage, OrchestratorTrace } from './eureka/types';
+
+export type { DbConversation, DbAppSettings, DbPromptTemplate } from './db';
+import type { DbConversation, DbAppSettings, DbPromptTemplate } from './db';
+
+interface LocalMessage extends ChatMessage {
+  conversationId: string;
+}
+
+interface LocalUsageEvent {
+  id: string;
+  category: string | null;
+  complexity: string | null;
+  provider: string | null;
+  model: string | null;
+  input_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+  cost: number;
+  baseline_cost: number;
+  savings: number;
+  cache_hit: boolean;
+  skill_hit: boolean;
+  fallback_triggered: boolean;
+  latency_ms: number;
+  created_at: string;
+}
+
+const KEYS = {
+  conversations: 'eureka-local-conversations',
+  messages: 'eureka-local-messages',
+  usage: 'eureka-local-usage',
+  settings: 'eureka-local-settings',
+  templates: 'eureka-local-templates',
+};
+
+function read<T>(key: string, fallback: T): T {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const value = window.localStorage.getItem(key);
+    return value ? JSON.parse(value) as T : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function write<T>(key: string, value: T) {
+  window.localStorage.setItem(key, JSON.stringify(value));
+}
+
+function configured() {
+  return isSupabaseConfigured();
+}
+
+export async function createConversation(title = 'New chat'): Promise<DbConversation> {
+  if (configured()) return remote.createConversation(title);
+  const now = new Date().toISOString();
+  const conversation: DbConversation = { id: crypto.randomUUID(), title, pinned: false, folder: null, created_at: now, updated_at: now };
+  const items = read<DbConversation[]>(KEYS.conversations, []);
+  write(KEYS.conversations, [conversation, ...items]);
+  return conversation;
+}
+
+export async function listConversations(): Promise<DbConversation[]> {
+  if (configured()) return remote.listConversations();
+  return read<DbConversation[]>(KEYS.conversations, []).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+}
+
+export async function updateConversation(id: string, patch: Partial<Pick<DbConversation, 'title' | 'pinned' | 'folder'>>): Promise<void> {
+  if (configured()) return remote.updateConversation(id, patch);
+  const items = read<DbConversation[]>(KEYS.conversations, []);
+  write(KEYS.conversations, items.map((item) => item.id === id ? { ...item, ...patch, updated_at: new Date().toISOString() } : item));
+}
+
+export async function deleteConversation(id: string): Promise<void> {
+  if (configured()) return remote.deleteConversation(id);
+  write(KEYS.conversations, read<DbConversation[]>(KEYS.conversations, []).filter((item) => item.id !== id));
+  write(KEYS.messages, read<LocalMessage[]>(KEYS.messages, []).filter((item) => item.conversationId !== id));
+}
+
+export async function getMessages(conversationId: string): Promise<ChatMessage[]> {
+  if (configured()) return remote.getMessages(conversationId);
+  return read<LocalMessage[]>(KEYS.messages, [])
+    .filter((item) => item.conversationId === conversationId)
+    .sort((a, b) => a.createdAt - b.createdAt)
+    .map(({ conversationId: _conversationId, ...message }) => message);
+}
+
+export async function addMessage(conversationId: string, message: Omit<ChatMessage, 'id'> & { createdAt?: number }): Promise<ChatMessage> {
+  if (configured()) return remote.addMessage(conversationId, message);
+  const saved: LocalMessage = { ...message, id: crypto.randomUUID(), conversationId, createdAt: message.createdAt ?? Date.now() };
+  write(KEYS.messages, [...read<LocalMessage[]>(KEYS.messages, []), saved]);
+  const { conversationId: _conversationId, ...chatMessage } = saved;
+  return chatMessage;
+}
+
+export async function touchConversation(id: string): Promise<void> {
+  if (configured()) return remote.touchConversation(id);
+  const items = read<DbConversation[]>(KEYS.conversations, []);
+  write(KEYS.conversations, items.map((item) => item.id === id ? { ...item, updated_at: new Date().toISOString() } : item));
+}
+
+const DEFAULT_SETTINGS: DbAppSettings = { id: 'default', budget_limit: 100, budget_alert_threshold: 80, budget_period: 'monthly' };
+
+export async function getAppSettings(): Promise<DbAppSettings> {
+  if (configured()) return remote.getAppSettings();
+  return read<DbAppSettings>(KEYS.settings, DEFAULT_SETTINGS);
+}
+
+export async function updateAppSettings(patch: Partial<Pick<DbAppSettings, 'budget_limit' | 'budget_alert_threshold' | 'budget_period'>>): Promise<DbAppSettings> {
+  if (configured()) return remote.updateAppSettings(patch);
+  const settings = { ...read<DbAppSettings>(KEYS.settings, DEFAULT_SETTINGS), ...patch };
+  write(KEYS.settings, settings);
+  return settings;
+}
+
+export async function getTotalSpent(): Promise<number> {
+  if (configured()) return remote.getTotalSpent();
+  return read<LocalUsageEvent[]>(KEYS.usage, []).reduce((sum, event) => sum + Number(event.cost), 0);
+}
+
+export async function listPromptTemplates(): Promise<DbPromptTemplate[]> {
+  if (configured()) return remote.listPromptTemplates();
+  return read<DbPromptTemplate[]>(KEYS.templates, []);
+}
+
+export async function createPromptTemplate(title: string, body: string, category = 'general'): Promise<DbPromptTemplate> {
+  if (configured()) return remote.createPromptTemplate(title, body, category);
+  const now = new Date().toISOString();
+  const template: DbPromptTemplate = { id: crypto.randomUUID(), title, body, category, created_at: now, updated_at: now };
+  write(KEYS.templates, [template, ...read<DbPromptTemplate[]>(KEYS.templates, [])]);
+  return template;
+}
+
+export async function deletePromptTemplate(id: string): Promise<void> {
+  if (configured()) return remote.deletePromptTemplate(id);
+  write(KEYS.templates, read<DbPromptTemplate[]>(KEYS.templates, []).filter((item) => item.id !== id));
+}
+
+export async function recordUsageEvent(trace: OrchestratorTrace, conversationId?: string): Promise<void> {
+  if (configured()) return remote.recordUsageEvent(trace, conversationId);
+  const event: LocalUsageEvent = {
+    id: crypto.randomUUID(),
+    category: trace.classification.category,
+    complexity: trace.classification.complexity,
+    provider: trace.providerUsed,
+    model: trace.modelUsed,
+    input_tokens: trace.actualInputTokens,
+    output_tokens: trace.actualOutputTokens,
+    total_tokens: trace.actualInputTokens + trace.actualOutputTokens,
+    cost: trace.actualCost,
+    baseline_cost: trace.estimatedCostBaseline,
+    savings: trace.savings,
+    cache_hit: trace.usedCache,
+    skill_hit: trace.usedSkill,
+    fallback_triggered: trace.fallbackTriggered,
+    latency_ms: trace.latencyMs,
+    created_at: new Date().toISOString(),
+  };
+  write(KEYS.usage, [...read<LocalUsageEvent[]>(KEYS.usage, []), event]);
+}
+
+export function getLocalUsageEvents(): LocalUsageEvent[] {
+  return read<LocalUsageEvent[]>(KEYS.usage, []);
+}

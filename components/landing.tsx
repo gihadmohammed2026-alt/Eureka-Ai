@@ -10,6 +10,7 @@ import { listSkills } from '@/lib/eureka/skills';
 
 interface LandingProps {
   onStart: () => void;
+  onAnalytics: () => void;
 }
 
 const FEATURES = [
@@ -55,7 +56,7 @@ const FEATURES = [
   },
 ];
 
-export function Landing({ onStart }: LandingProps) {
+export function Landing({ onStart, onAnalytics }: LandingProps) {
   const providers = Object.values(PROVIDERS);
   const skills = listSkills();
 
@@ -105,12 +106,12 @@ export function Landing({ onStart }: LandingProps) {
             Start chatting
             <Sparkles className="h-4 w-4" />
           </Button>
-          <Button size="lg" variant="outline" onClick={onStart}>
+          <Button size="lg" variant="outline" onClick={onAnalytics}>
             View analytics
           </Button>
         </div>
         <p className="mt-4 text-xs text-muted-foreground">
-          No API keys needed. The orchestrator runs entirely in your browser.
+          Works instantly in demo mode. Add an OpenRouter key for live AI and web research.
         </p>
       </section>
 

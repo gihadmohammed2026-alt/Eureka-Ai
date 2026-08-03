@@ -25,7 +25,7 @@ import {
   createPromptTemplate,
   deletePromptTemplate,
   type DbPromptTemplate,
-} from '@/lib/db';
+} from '@/lib/db-safe';
 
 interface PromptTemplatePickerProps {
   onPick: (body: string) => void;

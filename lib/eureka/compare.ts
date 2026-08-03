@@ -8,7 +8,7 @@ import { classifyRequest } from './classifier';
 import { optimizePrompt } from './prompt-optimizer';
 import { routeRequest } from './router';
 import { compressHistory, buildContextMessages } from './memory';
-import { generateResponse } from './responder';
+import { generateResponse } from './responder-live';
 import { PROVIDERS, ALL_MODELS } from './providers';
 
 export interface CompareInput {

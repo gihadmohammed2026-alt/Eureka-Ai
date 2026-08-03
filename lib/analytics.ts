@@ -1,6 +1,7 @@
 'use client';
 
-import { getSupabase } from './supabase';
+import { getSupabase, isSupabaseConfigured } from './supabase';
+import { getLocalUsageEvents } from './db-safe';
 import { PROVIDERS } from './eureka/providers';
 import type { UsageStats } from './eureka/types';
 
@@ -24,6 +25,12 @@ export interface DbUsageEvent {
 }
 
 export function fetchUsageEvents(days = 30): Promise<DbUsageEvent[]> {
+  if (!isSupabaseConfigured()) {
+    const cutoff = Date.now() - days * 86400000;
+    return Promise.resolve(
+      getLocalUsageEvents().filter((event) => new Date(event.created_at).getTime() >= cutoff) as DbUsageEvent[]
+    );
+  }
   const sb = getSupabase();
   const since = new Date();
   since.setDate(since.getDate() - days);

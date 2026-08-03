@@ -28,7 +28,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
-import type { DbConversation } from '@/lib/db';
+import type { DbConversation } from '@/lib/db-safe';
 
 interface SidebarProps {
   conversations: DbConversation[];

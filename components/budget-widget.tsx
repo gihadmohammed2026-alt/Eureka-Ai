@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
-import { getAppSettings, updateAppSettings, getTotalSpent, type DbAppSettings } from '@/lib/db';
+import { getAppSettings, updateAppSettings, getTotalSpent, type DbAppSettings } from '@/lib/db-safe';
 
 interface BudgetWidgetProps {
   refreshKey?: number;

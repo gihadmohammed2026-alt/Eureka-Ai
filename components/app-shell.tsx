@@ -28,7 +28,7 @@ import {
   touchConversation,
   recordUsageEvent,
   type DbConversation,
-} from '@/lib/db';
+} from '@/lib/db-safe';
 import {
   fetchUsageEvents,
   aggregateStats,
@@ -40,7 +40,7 @@ import { compareModels } from '@/lib/eureka/compare';
 import type { ComparisonResult } from '@/lib/eureka/types';
 import { BudgetWidget } from '@/components/budget-widget';
 import { ResearchPanel, ResearchSources } from '@/components/research-panel';
-import { deepResearch } from '@/lib/eureka/research';
+import { deepResearch } from '@/lib/eureka/research-live';
 import type { ResearchStep, DeepResearchResult } from '@/lib/eureka/types';
 import { PlanReview } from '@/components/plan-review';
 import { RoutingDetails } from '@/components/routing-details';
@@ -502,7 +502,7 @@ export function AppShell() {
   const activeConversation = conversations.find((item) => item.id === activeId);
 
   if (view === 'landing') {
-    return <Landing onStart={() => { setView('chat'); setSidebarView('chat'); }} />;
+    return <Landing onStart={() => { setView('chat'); setSidebarView('chat'); }} onAnalytics={() => { setView('analytics'); setSidebarView('analytics'); void loadEvents(); }} />;
   }
 
   return (
