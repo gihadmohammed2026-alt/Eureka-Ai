@@ -45,6 +45,8 @@ import type { ResearchStep, DeepResearchResult } from '@/lib/eureka/types';
 import { PlanReview } from '@/components/plan-review';
 import { RoutingDetails } from '@/components/routing-details';
 import type { CompareSelection } from '@/components/compare-model-picker';
+import { AgentRunPanel } from '@/components/agent-run-panel';
+import { checkDeerFlow, runDeerFlowAgent, type AgentRunEvent } from '@/lib/deerflow';
 
 type View = 'landing' | 'chat' | 'analytics' | 'settings';
 
@@ -73,6 +75,11 @@ export function AppShell() {
   const [researchResult, setResearchResult] = React.useState<DeepResearchResult | null>(null);
   const [researching, setResearching] = React.useState(false);
   const [planForReview, setPlanForReview] = React.useState<string[] | null>(null);
+  const [agentMode, setAgentMode] = React.useState(false);
+  const [agentConnected, setAgentConnected] = React.useState<boolean | null>(null);
+  const [agentRunning, setAgentRunning] = React.useState(false);
+  const [agentThreadId, setAgentThreadId] = React.useState<string | null>(null);
+  const [agentEvents, setAgentEvents] = React.useState<AgentRunEvent[]>([]);
   const planResolveRef = React.useRef<((v: { approved: boolean; plan: string[] }) => void) | null>(null);
 
   React.useEffect(() => {
@@ -92,6 +99,16 @@ export function AppShell() {
     setCompareSelection(selection);
     window.localStorage.setItem('eureka-compare-models', JSON.stringify(selection));
   }, []);
+
+  function handleToggleAgent(enabled: boolean) {
+    setAgentMode(enabled);
+    if (enabled) {
+      setResearchMode(false);
+      setCompareMode(false);
+      setAgentConnected(null);
+      void checkDeerFlow().then(setAgentConnected).catch(() => setAgentConnected(false));
+    }
+  }
 
   async function refreshConversations() {
     try {
@@ -269,6 +286,38 @@ export function AppShell() {
     setComparison(null);
     setResearchSteps([]);
     setResearchResult(null);
+
+    if (agentMode) {
+      setAgentRunning(true);
+      setAgentEvents([]);
+      const assistantId = crypto.randomUUID();
+      setMessages((current) => [...current, { id: assistantId, role: 'assistant', content: '', createdAt: Date.now() }]);
+      try {
+        const result = await runDeerFlowAgent({
+          prompt: text,
+          threadId: agentThreadId,
+          onEvent: (event) => setAgentEvents((current) => [...current, event]),
+          onChunk: (chunk) => setMessages((current) => current.map((message) => message.id === assistantId ? { ...message, content: message.content + chunk } : message)),
+        });
+        setAgentConnected(true);
+        setAgentThreadId(result.threadId);
+        setMessages((current) => current.map((message) => message.id === assistantId ? { ...message, content: result.content } : message));
+        await addMessage(convId!, { role: 'user', content: text, createdAt: userMsg.createdAt });
+        await addMessage(convId!, { role: 'assistant', content: result.content, model: 'deerflow-agent', tokens: Math.ceil((text.length + result.content.length) / 4), cost: 0, saved: 0, viaSkill: false, viaCache: false, createdAt: Date.now() });
+        await touchConversation(convId!);
+        refreshConversations();
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : 'DeerFlow agent failed';
+        setAgentConnected(false);
+        setAgentEvents((current) => [...current, { id: crypto.randomUUID(), kind: 'error', label: 'Agent task failed', detail, status: 'error' }]);
+        setMessages((current) => current.map((message) => message.id === assistantId ? { ...message, content: 'Agent Task is unavailable: ' + detail } : message));
+        toast.error('DeerFlow is not available. Start the service on port 2026.');
+      } finally {
+        setAgentRunning(false);
+        setStreaming(false);
+      }
+      return;
+    }
 
     if (researchMode) {
       setResearching(true);
@@ -667,16 +716,22 @@ export function AppShell() {
             onSend={handleSend}
             hasActive={!!activeId}
             compareMode={compareMode}
-            onToggleCompare={setCompareMode}
+            onToggleCompare={(enabled) => { setCompareMode(enabled); if (enabled) { setAgentMode(false); setResearchMode(false); } }}
             compareSelection={compareSelection}
             onCompareSelectionChange={handleCompareSelectionChange}
             comparison={comparison}
             comparing={comparing}
             researchMode={researchMode}
-            onToggleResearch={setResearchMode}
+            onToggleResearch={(enabled) => { setResearchMode(enabled); if (enabled) { setAgentMode(false); setCompareMode(false); } }}
             researchSteps={researchSteps}
             researchResult={researchResult}
             researching={researching}
+            agentMode={agentMode}
+            onToggleAgent={handleToggleAgent}
+            agentConnected={agentConnected}
+            agentRunning={agentRunning}
+            agentThreadId={agentThreadId}
+            agentEvents={agentEvents}
             planForReview={planForReview}
             onApprovePlan={(plan) => {
               setPlanForReview(null);
@@ -719,6 +774,12 @@ function ChatView({
   researchSteps,
   researchResult,
   researching,
+  agentMode,
+  onToggleAgent,
+  agentConnected,
+  agentRunning,
+  agentThreadId,
+  agentEvents,
   planForReview,
   onApprovePlan,
   onCancelPlan,
@@ -739,6 +800,12 @@ function ChatView({
   researchSteps: ResearchStep[];
   researchResult: DeepResearchResult | null;
   researching: boolean;
+  agentMode: boolean;
+  onToggleAgent: (enabled: boolean) => void;
+  agentConnected: boolean | null;
+  agentRunning: boolean;
+  agentThreadId: string | null;
+  agentEvents: AgentRunEvent[];
   planForReview: string[] | null;
   onApprovePlan: (plan: string[]) => void;
   onCancelPlan: () => void;
@@ -776,6 +843,8 @@ function ChatView({
             onCompareSelectionChange={onCompareSelectionChange}
             researchMode={researchMode}
             onToggleResearch={onToggleResearch}
+            agentMode={agentMode}
+            onToggleAgent={onToggleAgent}
           />
         </div>
       </div>
@@ -795,6 +864,7 @@ function ChatView({
           ) : (
             messages.map((m) => <MessageBubble key={m.id} message={m} />)
           )}
+          <AgentRunPanel enabled={agentMode} running={agentRunning} connected={agentConnected} threadId={agentThreadId} events={agentEvents} />
           {planForReview && (
             <div className="max-w-2xl mx-auto">
               <PlanReview
@@ -845,6 +915,8 @@ function ChatView({
             onCompareSelectionChange={onCompareSelectionChange}
             researchMode={researchMode}
             onToggleResearch={onToggleResearch}
+            agentMode={agentMode}
+            onToggleAgent={onToggleAgent}
           />
         </div>
       </div>
