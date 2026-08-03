@@ -18,7 +18,7 @@ export async function GET() {
   } catch (error) {
     return Response.json({
       connected: false,
-      error: error instanceof Error ? error.message : 'DeerFlow is unavailable',
+      error: 'DeerFlow Gateway is offline. Start it on ' + baseUrl + '.',
     });
   }
 }
