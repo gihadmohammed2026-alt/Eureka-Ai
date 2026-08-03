@@ -201,7 +201,7 @@ hooks/                      Shared React hooks
 lib/db-safe.ts              Cloud/local persistence adapter
 lib/analytics.ts            Usage aggregation and reporting
 lib/eureka/                 Orchestration and AI domain logic
-public/                     Eureka Digital brand assets
+public/                     Eureka AI brand assets
 supabase/migrations/        Database schema migrations
 docs/screenshots/           Repository product screenshots
 ```

@@ -1,0 +1,6 @@
+<svg width="72" height="72" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title">
+  <title id="title">Eureka AI</title>
+  <rect x="2" y="2" width="68" height="68" rx="14" fill="#F34F1C"/>
+  <circle cx="36" cy="36" r="20" fill="white"/>
+  <path d="M24.5 39.5L33.2 32.5C34.84 31.18 37.16 31.18 38.8 32.5L47.5 39.5" stroke="#F34F1C" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -171,7 +171,7 @@ export function Sidebar({
       >
         {/* Brand */}
         <div className="flex h-14 items-center gap-3 border-b border-white/10 px-4">
-          <img src="/eureka-digital-wordmark-white.svg" alt="Eureka Digital" className="h-7 w-auto max-w-[150px] flex-1 object-contain object-left" />
+          <img src="/eureka-ai-wordmark-white.svg" alt="Eureka AI" className="h-7 w-auto max-w-[150px] flex-1 object-contain object-left" />
           <Button variant="ghost" size="icon" className="hidden h-8 w-8 text-white/70 hover:bg-white/10 hover:text-white md:flex" onClick={onToggleCollapse}>
             <PanelLeftClose className="h-4 w-4" />
           </Button>

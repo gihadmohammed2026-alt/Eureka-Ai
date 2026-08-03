@@ -757,7 +757,7 @@ function ChatView({
       <div className="flex flex-1 flex-col items-center justify-center px-4 py-8">
         <div className="max-w-lg space-y-3 text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
-            <img src="/eureka-digital-logo.svg" alt="" className="h-7 w-7" />
+            <img src="/eureka-ai-mark.svg" alt="" className="h-7 w-7" />
           </div>
           <h2 className="text-2xl font-semibold">What are you working on?</h2>
           <p className="text-sm text-muted-foreground">

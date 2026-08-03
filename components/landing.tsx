@@ -72,8 +72,8 @@ export function Landing({ onStart, onAnalytics }: LandingProps) {
         <div className="flex items-center gap-2.5">
           <div className="flex h-11 items-center rounded-md bg-sidebar px-3 shadow-sm">
             <img
-              src="/eureka-digital-wordmark-white.svg"
-              alt="Eureka Digital"
+              src="/eureka-ai-wordmark-white.svg"
+              alt="Eureka AI"
               className="h-7 w-auto"
             />
           </div>
