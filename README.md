@@ -30,6 +30,12 @@ The application works immediately in demo mode. Adding one server-side OpenRoute
 
 The workspace keeps the conversation, model controls, research state, comparison results, and routing details accessible without interrupting the prompt flow.
 
+### Usage analytics and cost visibility
+
+![Eureka AI analytics dashboard](docs/screenshots/analytics-dashboard.png)
+
+Analytics brings request volume, token usage, provider distribution, latency, savings, and budget controls into one operational view.
+
 ## Features
 
 | Area | Capabilities |
