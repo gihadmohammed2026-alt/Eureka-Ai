@@ -6,7 +6,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 
 export const metadata: Metadata = {
   title: 'Reeka AI â€” Intelligent AI Gateway & Orchestrator',
-  icons: { icon: '/brand/reeka-mark.svg', apple: '/brand/reeka-mark.svg' },
+  icons: { icon: '/brand/reeka-mascot.png', apple: '/brand/reeka-mascot.png' },
   description:
     'Reeka AI automatically selects the best model, optimizes prompts, manages memory, and minimizes costs â€” so you just ask.',
   openGraph: {
