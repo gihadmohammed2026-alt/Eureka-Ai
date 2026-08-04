@@ -1,0 +1,486 @@
+'use client';
+
+import * as React from 'react';
+import {
+  Plus,
+  Search,
+  MessageSquare,
+  Pin,
+  Trash2,
+  Sparkles,
+  BarChart3,
+  Settings,
+  PanelLeftClose,
+  PanelLeft,
+  X,
+  Folder,
+  FolderPlus,
+  ChevronDown,
+  ChevronRight,
+  FolderInput,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { cn } from '@/lib/utils';
+import type { DbConversation } from '@/lib/db';
+
+interface SidebarProps {
+  conversations: DbConversation[];
+  activeId: string | null;
+  onSelect: (id: string) => void;
+  onNew: () => void;
+  onDelete: (id: string) => void;
+  onTogglePin: (id: string, pinned: boolean) => void;
+  onSetFolder: (id: string, folder: string | null) => void;
+  collapsed: boolean;
+  onToggleCollapse: () => void;
+  view: 'chat' | 'analytics' | 'settings';
+  onViewChange: (v: 'chat' | 'analytics' | 'settings') => void;
+  search: string;
+  onSearchChange: (s: string) => void;
+  mobileOpen: boolean;
+  onMobileClose: () => void;
+}
+
+function groupByDate(items: DbConversation[]) {
+  const groups: Record<string, DbConversation[]> = {};
+  const now = new Date();
+  for (const c of items) {
+    const d = new Date(c.updated_at);
+    const diffDays = Math.floor((now.getTime() - d.getTime()) / 86400000);
+    let key: string;
+    if (diffDays === 0) key = 'Today';
+    else if (diffDays === 1) key = 'Yesterday';
+    else if (diffDays < 7) key = 'Previous 7 days';
+    else if (diffDays < 30) key = 'Previous 30 days';
+    else key = 'Older';
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(c);
+  }
+  return groups;
+}
+
+export function Sidebar({
+  conversations,
+  activeId,
+  onSelect,
+  onNew,
+  onDelete,
+  onTogglePin,
+  onSetFolder,
+  collapsed,
+  onToggleCollapse,
+  view,
+  onViewChange,
+  search,
+  onSearchChange,
+  mobileOpen,
+  onMobileClose,
+}: SidebarProps) {
+  const [folderFilter, setFolderFilter] = React.useState<string | null>(null);
+  const [collapsedFolders, setCollapsedFolders] = React.useState<Set<string>>(new Set());
+
+  const folders = React.useMemo(() => {
+    const set = new Set<string>();
+    for (const c of conversations) {
+      if (c.folder) set.add(c.folder);
+    }
+    return Array.from(set).sort();
+  }, [conversations]);
+
+  const filtered = React.useMemo(() => {
+    const q = search.toLowerCase();
+    let sorted = [...conversations].sort((a, b) => {
+      if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+      return new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
+    });
+    if (folderFilter !== null) {
+      sorted = sorted.filter((c) => (c.folder || null) === folderFilter);
+    }
+    if (!q) return sorted;
+    return sorted.filter((c) => c.title.toLowerCase().includes(q));
+  }, [conversations, search, folderFilter]);
+
+  const pinned = filtered.filter((c) => c.pinned);
+  const inFolders = React.useMemo(() => {
+    const map: Record<string, DbConversation[]> = {};
+    for (const f of folders) map[f] = [];
+    const noFolder: DbConversation[] = [];
+    for (const c of filtered) {
+      if (c.pinned) continue;
+      if (c.folder && map[c.folder]) {
+        map[c.folder].push(c);
+      } else {
+        noFolder.push(c);
+      }
+    }
+    return { map, noFolder };
+  }, [filtered, folders]);
+
+  const groups = groupByDate(inFolders.noFolder);
+
+  const toggleFolder = (f: string) => {
+    setCollapsedFolders((prev) => {
+      const next = new Set(prev);
+      if (next.has(f)) next.delete(f);
+      else next.add(f);
+      return next;
+    });
+  };
+
+  if (collapsed && !mobileOpen) {
+    return (
+      <div className="hidden md:flex w-14 shrink-0 flex-col items-center gap-2 border-r border-border bg-sidebar py-3">
+        <Button variant="ghost" size="icon" onClick={onToggleCollapse} className="h-9 w-9">
+          <PanelLeft className="h-4 w-4" />
+        </Button>
+        <Button variant="ghost" size="icon" onClick={onNew} className="h-9 w-9">
+          <Plus className="h-4 w-4" />
+        </Button>
+        <Button
+          variant={view === 'analytics' ? 'secondary' : 'ghost'}
+          size="icon"
+          onClick={() => onViewChange('analytics')}
+          className="h-9 w-9"
+        >
+          <BarChart3 className="h-4 w-4" />
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/50 md:hidden"
+          onClick={onMobileClose}
+        />
+      )}
+      <aside
+        className={cn(
+          'fixed md:relative z-50 md:z-auto inset-y-0 left-0 flex w-72 shrink-0 flex-col border-r border-border bg-sidebar transition-transform md:transition-none',
+          mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
+        )}
+      >
+        {/* Brand */}
+        <div className="flex items-center gap-2 px-4 h-14 border-b border-border">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <Sparkles className="h-4 w-4" />
+          </div>
+          <div className="flex-1">
+            <div className="text-sm font-semibold leading-tight">Eureka AI</div>
+            <div className="text-[10px] text-muted-foreground">Smart AI Gateway</div>
+          </div>
+          <Button variant="ghost" size="icon" className="h-8 w-8 hidden md:flex" onClick={onToggleCollapse}>
+            <PanelLeftClose className="h-4 w-4" />
+          </Button>
+          <Button variant="ghost" size="icon" className="h-8 w-8 md:hidden" onClick={onMobileClose}>
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
+
+        {/* New chat */}
+        <div className="p-3">
+          <Button onClick={onNew} className="w-full justify-start gap-2" variant="outline">
+            <Plus className="h-4 w-4" />
+            New chat
+          </Button>
+        </div>
+
+        {/* Search */}
+        <div className="px-3 pb-2">
+          <div className="relative">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(e) => onSearchChange(e.target.value)}
+              placeholder="Search chats"
+              className="h-9 pl-8 text-sm bg-background"
+            />
+          </div>
+        </div>
+
+        {/* Folder filter row */}
+        {folders.length > 0 && (
+          <div className="px-3 pb-2 flex items-center gap-1.5 flex-wrap">
+            <button
+              onClick={() => setFolderFilter(null)}
+              className={cn(
+                'flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] transition-colors',
+                folderFilter === null
+                  ? 'bg-primary/10 text-primary'
+                  : 'text-muted-foreground hover:text-foreground'
+              )}
+            >
+              All
+            </button>
+            {folders.map((f) => (
+              <button
+                key={f}
+                onClick={() => setFolderFilter(f)}
+                className={cn(
+                  'flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] transition-colors',
+                  folderFilter === f
+                    ? 'bg-primary/10 text-primary'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                <Folder className="h-2.5 w-2.5" />
+                {f}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Nav */}
+        <div className="px-3 pb-2 flex gap-2">
+          <Button
+            variant={view === 'chat' ? 'secondary' : 'ghost'}
+            size="sm"
+            onClick={() => onViewChange('chat')}
+            className="flex-1 justify-start gap-2 text-xs"
+          >
+            <MessageSquare className="h-3.5 w-3.5" />
+            Chats
+          </Button>
+          <Button
+            variant={view === 'analytics' ? 'secondary' : 'ghost'}
+            size="sm"
+            onClick={() => onViewChange('analytics')}
+            className="flex-1 justify-start gap-2 text-xs"
+          >
+            <BarChart3 className="h-3.5 w-3.5" />
+            Analytics
+          </Button>
+        </div>
+
+        {/* Conversation list */}
+        <ScrollArea className="flex-1 px-2">
+          <div className="space-y-1 pb-4">
+            {pinned.length > 0 && (
+              <>
+                <div className="px-2 pt-2 pb-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground flex items-center gap-1">
+                  <Pin className="h-2.5 w-2.5" /> Pinned
+                </div>
+                {pinned.map((c) => (
+                  <ConversationItem
+                    key={c.id}
+                    c={c}
+                    active={c.id === activeId}
+                    onSelect={onSelect}
+                    onDelete={onDelete}
+                    onTogglePin={onTogglePin}
+                    onSetFolder={onSetFolder}
+                    folders={folders}
+                  />
+                ))}
+              </>
+            )}
+
+            {/* Folder groups */}
+            {folders.map((f) => {
+              const items = inFolders.map[f] || [];
+              if (items.length === 0) return null;
+              const isCollapsed = collapsedFolders.has(f);
+              return (
+                <React.Fragment key={f}>
+                  <div
+                    className="px-2 pt-3 pb-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground flex items-center gap-1 cursor-pointer hover:text-foreground transition-colors"
+                    onClick={() => toggleFolder(f)}
+                  >
+                    {isCollapsed ? (
+                      <ChevronRight className="h-2.5 w-2.5" />
+                    ) : (
+                      <ChevronDown className="h-2.5 w-2.5" />
+                    )}
+                    <Folder className="h-2.5 w-2.5" />
+                    {f}
+                    <span className="ml-auto text-[9px] opacity-60">{items.length}</span>
+                  </div>
+                  {!isCollapsed &&
+                    items.map((c) => (
+                      <ConversationItem
+                        key={c.id}
+                        c={c}
+                        active={c.id === activeId}
+                        onSelect={onSelect}
+                        onDelete={onDelete}
+                        onTogglePin={onTogglePin}
+                        onSetFolder={onSetFolder}
+                        folders={folders}
+                      />
+                    ))}
+                </React.Fragment>
+              );
+            })}
+
+            {/* Date groups (no folder) */}
+            {Object.entries(groups).map(([label, items]) => (
+              <React.Fragment key={label}>
+                <div className="px-2 pt-3 pb-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                  {label}
+                </div>
+                {items.map((c) => (
+                  <ConversationItem
+                    key={c.id}
+                    c={c}
+                    active={c.id === activeId}
+                    onSelect={onSelect}
+                    onDelete={onDelete}
+                    onTogglePin={onTogglePin}
+                    onSetFolder={onSetFolder}
+                    folders={folders}
+                  />
+                ))}
+              </React.Fragment>
+            ))}
+            {filtered.length === 0 && (
+              <div className="px-3 py-8 text-center text-xs text-muted-foreground">
+                No conversations yet.
+              </div>
+            )}
+          </div>
+        </ScrollArea>
+
+        {/* Footer */}
+        <div className="border-t border-border p-3">
+          <Button
+            variant={view === 'settings' ? 'secondary' : 'ghost'}
+            size="sm"
+            onClick={() => onViewChange('settings')}
+            className="w-full justify-start gap-2 text-xs"
+          >
+            <Settings className="h-3.5 w-3.5" />
+            Settings
+          </Button>
+        </div>
+      </aside>
+    </>
+  );
+}
+
+function ConversationItem({
+  c,
+  active,
+  onSelect,
+  onDelete,
+  onTogglePin,
+  onSetFolder,
+  folders,
+}: {
+  c: DbConversation;
+  active: boolean;
+  onSelect: (id: string) => void;
+  onDelete: (id: string) => void;
+  onTogglePin: (id: string, pinned: boolean) => void;
+  onSetFolder: (id: string, folder: string | null) => void;
+  folders: string[];
+}) {
+  const [newFolderName, setNewFolderName] = React.useState('');
+  const [showNewFolder, setShowNewFolder] = React.useState(false);
+
+  const handleNewFolder = () => {
+    const name = newFolderName.trim();
+    if (name) {
+      onSetFolder(c.id, name);
+      setNewFolderName('');
+      setShowNewFolder(false);
+    }
+  };
+
+  return (
+    <div
+      className={cn(
+        'group flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm cursor-pointer transition-colors',
+        active ? 'bg-primary/10 text-foreground' : 'hover:bg-muted/60 text-muted-foreground'
+      )}
+      onClick={() => onSelect(c.id)}
+    >
+      <MessageSquare className="h-3.5 w-3.5 shrink-0 opacity-60" />
+      <span className="flex-1 truncate text-xs">{c.title}</span>
+      {c.folder && (
+        <Folder className="h-2.5 w-2.5 shrink-0 opacity-40" />
+      )}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            onClick={(e) => e.stopPropagation()}
+            className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-foreground"
+          >
+            <FolderInput className="h-3 w-3" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-48">
+          <DropdownMenuItem
+            onClick={(e) => { e.stopPropagation(); onSetFolder(c.id, null); }}
+            className="text-xs"
+          >
+            No folder
+          </DropdownMenuItem>
+          {folders.map((f) => (
+            <DropdownMenuItem
+              key={f}
+              onClick={(e) => { e.stopPropagation(); onSetFolder(c.id, f); }}
+              className={cn('text-xs', c.folder === f && 'font-medium')}
+            >
+              <Folder className="h-3 w-3 mr-1.5" />
+              {f}
+            </DropdownMenuItem>
+          ))}
+          {showNewFolder ? (
+            <div className="px-2 py-1.5 flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+              <Input
+                value={newFolderName}
+                onChange={(e) => setNewFolderName(e.target.value)}
+                placeholder="Folder name"
+                className="h-7 text-xs"
+                onKeyDown={(e) => e.key === 'Enter' && handleNewFolder()}
+                autoFocus
+              />
+              <Button size="icon" className="h-7 w-7" onClick={handleNewFolder}>
+                <FolderPlus className="h-3 w-3" />
+              </Button>
+            </div>
+          ) : (
+            <DropdownMenuItem
+              onClick={(e) => { e.stopPropagation(); setShowNewFolder(true); }}
+              className="text-xs"
+            >
+              <FolderPlus className="h-3 w-3 mr-1.5" />
+              New folder…
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <button
+        onClick={(e) => {
+          e.stopPropagation();
+          onTogglePin(c.id, !c.pinned);
+        }}
+        className={cn(
+          'opacity-0 group-hover:opacity-100 transition-opacity',
+          c.pinned && 'opacity-100 text-primary'
+        )}
+      >
+        <Pin className="h-3 w-3" />
+      </button>
+      <button
+        onClick={(e) => {
+          e.stopPropagation();
+          onDelete(c.id);
+        }}
+        className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
+      >
+        <Trash2 className="h-3 w-3" />
+      </button>
+    </div>
+  );
+}

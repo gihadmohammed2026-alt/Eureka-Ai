@@ -1,0 +1,226 @@
+'use client';
+
+import { getSupabase } from './supabase';
+import { PROVIDERS } from './eureka/providers';
+import type { UsageStats } from './eureka/types';
+
+export interface DbUsageEvent {
+  id: string;
+  category: string | null;
+  complexity: string | null;
+  provider: string | null;
+  model: string | null;
+  input_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+  cost: number;
+  baseline_cost: number;
+  savings: number;
+  cache_hit: boolean;
+  skill_hit: boolean;
+  fallback_triggered: boolean;
+  latency_ms: number;
+  created_at: string;
+}
+
+export function fetchUsageEvents(days = 30): Promise<DbUsageEvent[]> {
+  const sb = getSupabase();
+  const since = new Date();
+  since.setDate(since.getDate() - days);
+  return Promise.resolve(
+    sb
+      .from('usage_events')
+      .select('*')
+      .gte('created_at', since.toISOString())
+      .order('created_at', { ascending: true })
+  ).then(({ data, error }) => {
+    if (error) throw error;
+    return (data as DbUsageEvent[]) || [];
+  });
+}
+
+export function aggregateStats(events: DbUsageEvent[]): UsageStats {
+  const stats: UsageStats = {
+    totalRequests: events.length,
+    totalTokens: 0,
+    promptTokens: 0,
+    completionTokens: 0,
+    estimatedCost: 0,
+    savedCost: 0,
+    cacheHits: 0,
+    skillHits: 0,
+    cacheSavings: 0,
+    skillSavings: 0,
+    modelUsage: {},
+    providerUsage: {},
+    dailyUsage: {},
+    monthlyUsage: {},
+    avgLatency: 0,
+    errorRate: 0,
+  };
+
+  let totalLatency = 0;
+  for (const e of events) {
+    stats.totalTokens += e.total_tokens;
+    stats.promptTokens += e.input_tokens;
+    stats.completionTokens += e.output_tokens;
+    stats.estimatedCost += Number(e.cost);
+    stats.savedCost += Number(e.savings);
+    if (e.cache_hit) {
+      stats.cacheHits += 1;
+      stats.cacheSavings += Number(e.baseline_cost);
+    }
+    if (e.skill_hit) {
+      stats.skillHits += 1;
+      stats.skillSavings += Number(e.baseline_cost);
+    }
+    if (e.model) stats.modelUsage[e.model] = (stats.modelUsage[e.model] || 0) + 1;
+    if (e.provider) stats.providerUsage[e.provider] = (stats.providerUsage[e.provider] || 0) + 1;
+    const day = e.created_at.slice(0, 10);
+    stats.dailyUsage[day] = (stats.dailyUsage[day] || 0) + 1;
+    const month = e.created_at.slice(0, 7);
+    stats.monthlyUsage[month] = (stats.monthlyUsage[month] || 0) + 1;
+    totalLatency += e.latency_ms;
+  }
+  stats.avgLatency = events.length ? Math.round(totalLatency / events.length) : 0;
+  return stats;
+}
+
+export function buildDailySeries(events: DbUsageEvent[], days = 14) {
+  const map = new Map<string, { requests: number; cost: number; savings: number; tokens: number }>();
+  const today = new Date();
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    const key = d.toISOString().slice(0, 10);
+    map.set(key, { requests: 0, cost: 0, savings: 0, tokens: 0 });
+  }
+  for (const e of events) {
+    const key = e.created_at.slice(0, 10);
+    if (map.has(key)) {
+      const row = map.get(key)!;
+      row.requests += 1;
+      row.cost += Number(e.cost);
+      row.savings += Number(e.savings);
+      row.tokens += e.total_tokens;
+    }
+  }
+  return Array.from(map.entries()).map(([date, v]) => ({ date, ...v }));
+}
+
+export function buildProviderSeries(events: DbUsageEvent[]) {
+  const map = new Map<string, number>();
+  for (const e of events) {
+    const p = e.provider || 'unknown';
+    map.set(p, (map.get(p) || 0) + 1);
+  }
+  return Array.from(map.entries()).map(([provider, count]) => ({ provider, count }));
+}
+
+export function buildCategorySeries(events: DbUsageEvent[]) {
+  const map = new Map<string, number>();
+  for (const e of events) {
+    const c = e.category || 'unknown';
+    map.set(c, (map.get(c) || 0) + 1);
+  }
+  return Array.from(map.entries()).map(([category, count]) => ({ category, count }));
+}
+
+export interface ProviderDetail {
+  provider: string;
+  label: string;
+  color: string;
+  requests: number;
+  tokens: number;
+  cost: number;
+  savings: number;
+  cacheHits: number;
+  skillHits: number;
+  avgLatency: number;
+}
+
+export function buildProviderDetailSeries(events: DbUsageEvent[]): ProviderDetail[] {
+  const map = new Map<string, ProviderDetail>();
+  for (const e of events) {
+    const p = e.provider || 'unknown';
+    if (!map.has(p)) {
+      const info = PROVIDERS[p as keyof typeof PROVIDERS];
+      map.set(p, {
+        provider: p,
+        label: info?.label || p,
+        color: info?.color || '#888',
+        requests: 0,
+        tokens: 0,
+        cost: 0,
+        savings: 0,
+        cacheHits: 0,
+        skillHits: 0,
+        avgLatency: 0,
+      });
+    }
+    const row = map.get(p)!;
+    row.requests += 1;
+    row.tokens += e.total_tokens;
+    row.cost += Number(e.cost);
+    row.savings += Number(e.savings);
+    if (e.cache_hit) row.cacheHits += 1;
+    if (e.skill_hit) row.skillHits += 1;
+  }
+  const rows = Array.from(map.values());
+  for (const row of rows) {
+    const providerEvents = events.filter((e) => e.provider === row.provider);
+    row.avgLatency = providerEvents.length
+      ? Math.round(providerEvents.reduce((s, e) => s + e.latency_ms, 0) / providerEvents.length)
+      : 0;
+  }
+  rows.sort((a, b) => b.requests - a.requests);
+  return rows;
+}
+
+export interface ModelDetail {
+  model: string;
+  provider: string;
+  providerLabel: string;
+  color: string;
+  requests: number;
+  tokens: number;
+  cost: number;
+  savings: number;
+  avgLatency: number;
+}
+
+export function buildModelDetailSeries(events: DbUsageEvent[]): ModelDetail[] {
+  const map = new Map<string, ModelDetail>();
+  for (const e of events) {
+    const m = e.model || 'unknown';
+    if (!map.has(m)) {
+      const p = e.provider || 'unknown';
+      const info = PROVIDERS[p as keyof typeof PROVIDERS];
+      map.set(m, {
+        model: m,
+        provider: p,
+        providerLabel: info?.label || p,
+        color: info?.color || '#888',
+        requests: 0,
+        tokens: 0,
+        cost: 0,
+        savings: 0,
+        avgLatency: 0,
+      });
+    }
+    const row = map.get(m)!;
+    row.requests += 1;
+    row.tokens += e.total_tokens;
+    row.cost += Number(e.cost);
+    row.savings += Number(e.savings);
+  }
+  const rows = Array.from(map.values());
+  for (const row of rows) {
+    const modelEvents = events.filter((e) => e.model === row.model);
+    row.avgLatency = modelEvents.length
+      ? Math.round(modelEvents.reduce((s, e) => s + e.latency_ms, 0) / modelEvents.length)
+      : 0;
+  }
+  rows.sort((a, b) => b.requests - a.requests);
+  return rows;
+}
