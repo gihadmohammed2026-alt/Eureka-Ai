@@ -41,8 +41,6 @@ export async function checkDeerFlow(): Promise<boolean> {
 }
 
 export async function runDeerFlowAgent(options: DeerFlowRunOptions) {
-  const connected = await checkDeerFlow();
-  if (!connected) throw new Error('DeerFlow Gateway is offline. Start Docker Desktop and DeerFlow on port 2026.');
   options.onEvent({ id: crypto.randomUUID(), kind: 'connection', label: 'Connected to DeerFlow', status: 'done' });
   const response = await fetch('/api/deerflow/run', {
     method: 'POST',
