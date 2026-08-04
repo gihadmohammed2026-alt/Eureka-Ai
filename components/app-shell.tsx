@@ -819,7 +819,7 @@ function ChatView({
       <div className="flex flex-1 flex-col items-center justify-center px-4 py-8">
         <div className="max-w-lg space-y-3 text-center">
           <div className="mx-auto flex h-14 w-14 items-center justify-center overflow-hidden rounded-lg shadow-sm">
-            <img src="/brand/reeka-mascot.png" alt="Reeka AI" className="h-full w-full object-contain" />
+            <img src="/brand/reeka-logo.png" alt="Reeka AI" className="h-full w-full object-contain" />
           </div>
           <h2 className="text-2xl font-semibold">What are you working on?</h2>
           <p className="text-sm text-muted-foreground">

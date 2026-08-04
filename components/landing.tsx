@@ -71,7 +71,7 @@ export function Landing({ onStart, onAnalytics }: LandingProps) {
       <header className="relative z-10 flex items-center justify-between px-6 py-4 max-w-7xl mx-auto">
         <div className="flex items-center gap-2.5">
           <div className="flex h-11 items-center gap-2.5 rounded-md bg-sidebar px-3 shadow-sm">
-            <img src="/brand/reeka-mascot.png" alt="Reeka AI" className="h-8 w-8 rounded-md object-contain" />
+            <img src="/brand/reeka-logo.png" alt="Reeka AI" className="h-8 w-8 rounded-md object-contain" />
             <span className="text-sm font-semibold text-white">Reeka AI</span>
           </div>
           <Badge variant="secondary" className="text-[10px]">AI Gateway</Badge>

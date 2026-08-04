@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="public/brand/reeka-mascot.png" alt="Reeka AI logo" width="84" />
+  <img src="public/brand/reeka-logo.png" alt="Reeka AI logo" width="84" />
 
 # Reeka AI
 
