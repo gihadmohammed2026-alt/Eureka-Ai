@@ -43,7 +43,7 @@ export function RoutingDetails({ message, onViewAnalytics }: RoutingDetailsProps
         <section className="border-t border-border pt-5">
           <p className="text-[11px] font-medium uppercase text-muted-foreground">Decision</p>
           <p className="mt-2 text-sm font-semibold">{trace ? `Best for ${trace.classification.category}` : 'Waiting for your next request'}</p>
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{trace?.route.reasoning ?? 'Eureka will evaluate complexity, speed, and cost before choosing a model.'}</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{trace?.route.reasoning ?? 'Reeka will evaluate complexity, speed, and cost before choosing a model.'}</p>
         </section>
         <section className="space-y-3 border-t border-border pt-5 text-sm">
           <DetailRow icon={Clock3} label="Latency" value={trace ? `${(trace.latencyMs / 1000).toFixed(1)}s` : '-'} />

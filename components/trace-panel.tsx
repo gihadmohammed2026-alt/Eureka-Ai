@@ -91,7 +91,7 @@ export function TracePanel({ trace }: TracePanelProps) {
     <div className="rounded-lg border border-border bg-card/50 p-3 space-y-0.5 animate-fade-in">
       <div className="flex items-center gap-2 pb-2 mb-1 border-b border-border">
         <Sparkles className="h-3.5 w-3.5 text-primary" />
-        <span className="text-xs font-semibold">Eureka orchestration</span>
+        <span className="text-xs font-semibold">Reeka orchestration</span>
         <Badge variant="secondary" className="ml-auto text-[10px] h-5">
           {trace.latencyMs}ms
         </Badge>
@@ -102,7 +102,7 @@ export function TracePanel({ trace }: TracePanelProps) {
         icon={<Brain className="h-3.5 w-3.5" />}
         label="Request classified"
         active
-        detail={`${trace.classification.category} · ${trace.classification.complexity}`}
+        detail={`${trace.classification.category} Â· ${trace.classification.complexity}`}
       >
         <div className="space-y-1 text-[11px] text-muted-foreground">
           <div className="flex justify-between">
@@ -142,7 +142,7 @@ export function TracePanel({ trace }: TracePanelProps) {
         <div className="space-y-1.5 text-[11px]">
           {trace.optimizedPrompt.changes.map((c, i) => (
             <div key={i} className="flex items-start gap-1.5 text-muted-foreground">
-              <span className="text-primary mt-0.5">•</span>
+              <span className="text-primary mt-0.5">â€¢</span>
               <span>{c}</span>
             </div>
           ))}
@@ -162,7 +162,7 @@ export function TracePanel({ trace }: TracePanelProps) {
       >
         {trace.skillCheck.matched && (
           <div className="text-[11px] text-muted-foreground">
-            Answered by <span className="font-medium text-foreground">{trace.skillCheck.skillName}</span> —
+            Answered by <span className="font-medium text-foreground">{trace.skillCheck.skillName}</span> â€”
             saved ~{trace.skillCheck.tokensSaved} tokens by skipping the LLM.
           </div>
         )}
@@ -181,7 +181,7 @@ export function TracePanel({ trace }: TracePanelProps) {
       >
         {trace.usedCache && (
           <div className="text-[11px] text-muted-foreground">
-            Returned a cached answer instantly — no model call needed.
+            Returned a cached answer instantly â€” no model call needed.
           </div>
         )}
       </StepRow>
@@ -204,7 +204,7 @@ export function TracePanel({ trace }: TracePanelProps) {
               style={{ background: providerColor }}
             />
             <span className="font-medium">{trace.route.provider.label}</span>
-            <span className="text-muted-foreground">· {trace.route.model.label}</span>
+            <span className="text-muted-foreground">Â· {trace.route.model.label}</span>
           </div>
           <p className="text-muted-foreground leading-relaxed">{trace.route.reasoning}</p>
           {trace.route.fallbackModel && (
@@ -217,7 +217,7 @@ export function TracePanel({ trace }: TracePanelProps) {
             <div className="flex items-center gap-1.5 text-muted-foreground">
               <Zap className="h-3 w-3" />
               <span>
-                History compressed ({trace.messagesBeforeCompression} msgs → summary)
+                History compressed ({trace.messagesBeforeCompression} msgs â†’ summary)
               </span>
             </div>
           )}

@@ -197,7 +197,7 @@ export function AppShell() {
     if (!conversation) return null;
     const text = messages
       .filter((message) => message.role !== 'system')
-      .map((message) => `${message.role === 'user' ? 'You' : 'Eureka AI'}:\n${message.content}`)
+      .map((message) => `${message.role === 'user' ? 'You' : 'Reeka AI'}:\n${message.content}`)
       .join('\n\n');
     return { conversation, text };
   }
@@ -283,7 +283,7 @@ export function AppShell() {
     setMessages((m) => [...m, userMsg]);
 
     if (messages.length === 0) {
-      const title = text.slice(0, 50) + (text.length > 50 ? '…' : '');
+      const title = text.slice(0, 50) + (text.length > 50 ? 'â€¦' : '');
       updateConversation(convId!, { title }).catch(() => {});
       setConversations((c) =>
         c.map((x) => (x.id === convId ? { ...x, title } : x))
@@ -588,7 +588,7 @@ export function AppShell() {
                   ? 'Analytics'
                   : view === 'settings'
                   ? 'Settings'
-                  : conversations.find((c) => c.id === activeId)?.title || 'Eureka AI'}
+                  : conversations.find((c) => c.id === activeId)?.title || 'Reeka AI'}
               </span>
               {view === 'chat' && (
                 <span className="hidden items-center gap-1.5 text-xs text-muted-foreground sm:flex">
@@ -684,7 +684,7 @@ export function AppShell() {
               <div>
                 <h2 className="text-lg font-semibold mb-1">Provider &amp; Model Breakdown</h2>
                 <p className="text-sm text-muted-foreground mb-4">
-                  See exactly how much each provider (Claude, Codex, Gemini, etc.) and each individual model was used — requests, tokens, cost, savings, and latency.
+                  See exactly how much each provider (Claude, Codex, Gemini, etc.) and each individual model was used â€” requests, tokens, cost, savings, and latency.
                 </p>
                 <ProviderBreakdown events={events} />
               </div>
@@ -718,6 +718,7 @@ export function AppShell() {
             savedResearch={savedResearch}
             onPauseResearch={handlePauseResearch}
             onResumeResearch={handleResumeResearch}
+            onRetryResearch={() => { if (researchResult) void handleSend(researchResult.query, { resumePlan: researchResult.plan, skipClarification: true }); }}
             clarification={clarification}
             onClarification={(answer) => { clarificationResolveRef.current?.(answer); }}
             planForReview={planForReview}
@@ -769,6 +770,7 @@ function ChatView({
   savedResearch,
   onPauseResearch,
   onResumeResearch,
+  onRetryResearch,
   clarification,
   onClarification,
   planForReview,
@@ -778,7 +780,7 @@ function ChatView({
   messages: ChatMessage[];
   loadingMessages: boolean;
   streaming: boolean;
-  onSend: (text: string) => void;
+  onSend: (text: string, options?: { resumePlan?: string[]; skipClarification?: boolean }) => void;
   hasActive: boolean;
   compareMode: boolean;
   onToggleCompare: (v: boolean) => void;
@@ -795,6 +797,7 @@ function ChatView({
   savedResearch: SavedResearchRun | null;
   onPauseResearch: () => void;
   onResumeResearch: () => void;
+  onRetryResearch: () => void;
   clarification: string | null;
   onClarification: (answer: string | null) => void;
   planForReview: string[] | null;
@@ -815,13 +818,13 @@ function ChatView({
     return (
       <div className="flex flex-1 flex-col items-center justify-center px-4 py-8">
         <div className="max-w-lg space-y-3 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
-            <img src="/eureka-ai-mark.svg" alt="" className="h-7 w-7" />
+          <div className="mx-auto flex h-14 w-14 items-center justify-center overflow-hidden rounded-lg shadow-sm">
+            <img src="/brand/reeka-mark.svg" alt="Reeka AI" className="h-full w-full object-cover" />
           </div>
           <h2 className="text-2xl font-semibold">What are you working on?</h2>
           <p className="text-sm text-muted-foreground">
             Ask a question, compare two models, or start a source-backed research task.
-            Eureka chooses the best route and keeps cost visible.
+            Reeka chooses the best route and keeps cost visible.
           </p>
         </div>
         {savedResearch ? <div className="mt-5 w-full max-w-2xl"><ResearchPanel steps={savedResearch.steps} estimatedTokens={Math.ceil((savedResearch.query.length + savedResearch.steps.length * 500) / 4)} paused onResume={onResumeResearch} /></div> : null}        <div className="mt-7 w-full max-w-3xl">
@@ -845,8 +848,13 @@ function ChatView({
     <div className="flex flex-1 flex-col min-h-0">
       <div ref={scrollRef} className="flex-1 overflow-y-auto scrollbar-thin">
         <div className="mx-auto max-w-4xl px-4 py-7 md:px-8 md:py-9 space-y-8">
-          <div className="flex justify-end">
-            <WorkspaceSidecar artifact={researchArtifact} sources={researchResult?.sources ?? []} steps={visibleResearchSteps} />
+          <div className="sticky top-0 z-20 -mx-4 flex items-center justify-between gap-3 border-b border-border/70 bg-background/95 px-4 py-2 backdrop-blur md:-mx-8 md:px-8">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className={`h-2 w-2 shrink-0 rounded-full ${researching || comparing || streaming ? 'bg-primary animate-pulse' : 'bg-emerald-500'}`} />
+              <span className="truncate text-xs font-medium">{researchMode ? 'Research workspace' : compareMode ? 'Model comparison' : 'Chat workspace'}</span>
+              <span className="hidden text-[11px] text-muted-foreground sm:inline">{researchMode ? 'Plan, verify, and synthesize' : compareMode ? 'Two independent model responses' : 'Automatic model routing'}</span>
+            </div>
+            <WorkspaceSidecar artifact={researchArtifact} sources={researchResult?.sources ?? []} steps={visibleResearchSteps} onRetry={researchResult ? onRetryResearch : undefined} onRunResearch={(prompt) => onSend(prompt, { resumePlan: [`Research current evidence for: ${prompt}`, 'Compare credible sources and identify disagreements.', 'Produce a cited report with limitations and recommendations.'], skipClarification: true })} />
           </div>
           {clarification ? <ClarificationCard question={clarification} onContinue={(answer) => onClarification(answer)} onSkip={() => onClarification('')} /> : null}          {loadingMessages ? (
             <div className="space-y-4">
@@ -872,6 +880,8 @@ function ChatView({
                 steps={visibleResearchSteps}
                 latencyMs={researchResult?.totalLatencyMs}
                 cost={researchResult?.totalCost}
+                model={researchResult?.model}
+                actualTokens={researchResult?.tokensUsed}
                 estimatedTokens={Math.ceil(((savedResearch?.query.length ?? 0) + visibleResearchSteps.length * 500) / 4)}
                 paused={!researching && Boolean(savedResearch)}
                 onPause={researching ? onPauseResearch : undefined}
@@ -894,7 +904,7 @@ function ChatView({
           {streaming && messages.length > 0 && (
             <div className="flex items-center gap-2 text-xs text-muted-foreground pl-11">
               <span className="flex h-1.5 w-1.5 rounded-full bg-primary animate-pulse-glow" />
-              Eureka is orchestrating…
+              Reeka is orchestratingâ€¦
             </div>
           )}
         </div>

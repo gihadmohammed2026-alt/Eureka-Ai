@@ -17,6 +17,7 @@ import {
   Pause,
   Play,
   Gauge,
+  Cpu,
 } from 'lucide-react';
 import type { ResearchStep } from '@/lib/eureka/types';
 import { cn } from '@/lib/utils';
@@ -41,12 +42,14 @@ interface ResearchPanelProps {
   latencyMs?: number;
   cost?: number;
   estimatedTokens?: number;
+  actualTokens?: number;
+  model?: string;
   paused?: boolean;
   onPause?: () => void;
   onResume?: () => void;
 }
 
-export function ResearchPanel({ steps, latencyMs, cost, estimatedTokens, paused, onPause, onResume }: ResearchPanelProps) {
+export function ResearchPanel({ steps, latencyMs, cost, estimatedTokens, actualTokens, model, paused, onPause, onResume }: ResearchPanelProps) {
   const [openStep, setOpenStep] = React.useState<string | null>('search');
 
   return (
@@ -60,7 +63,9 @@ export function ResearchPanel({ steps, latencyMs, cost, estimatedTokens, paused,
         {cost !== undefined && cost > 0 && (
           <Badge2 icon={<DollarSign className="h-2.5 w-2.5" />} text={`$${cost.toFixed(4)}`} />
         )}
-        {estimatedTokens ? <Badge2 icon={<Gauge className="h-2.5 w-2.5" />} text={`~${estimatedTokens.toLocaleString()} tokens`} /> : null}
+        {model ? <Badge2 icon={<Cpu className="h-2.5 w-2.5" />} text={model} /> : null}
+        {actualTokens ? <Badge2 icon={<Gauge className="h-2.5 w-2.5" />} text={`${actualTokens.toLocaleString()} tokens`} /> : null}
+        {estimatedTokens && !actualTokens ? <Badge2 icon={<Gauge className="h-2.5 w-2.5" />} text={`~${estimatedTokens.toLocaleString()} tokens`} /> : null}
         {paused && onResume ? <Button size="sm" className="ml-1 h-7 gap-1.5 text-xs" onClick={onResume}><Play className="h-3.5 w-3.5" />Resume</Button> : onPause ? <Button variant="outline" size="sm" className="ml-1 h-7 gap-1.5 text-xs" onClick={onPause}><Pause className="h-3.5 w-3.5" />Pause</Button> : null}
       </div>
 

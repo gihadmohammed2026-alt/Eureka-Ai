@@ -1,5 +1,4 @@
 import type { ModelInfo, ProviderId } from './types';
-import { generateResponse as generateDemoResponse } from './responder';
 
 interface RespondInput {
   model: ModelInfo;
@@ -32,7 +31,8 @@ export async function generateResponse(
     });
 
     if (!response.ok || !response.body) {
-      return generateDemoResponse(input, onChunk);
+      const details = await response.json().catch(() => null) as { error?: string } | null;
+      throw new Error(details?.error ?? `AI request failed (${response.status})`);
     }
 
     const reader = response.body.getReader();
@@ -48,9 +48,7 @@ export async function generateResponse(
       onChunk(chunk);
     }
 
-    if (!content.trim()) {
-      return generateDemoResponse(input, onChunk);
-    }
+    if (!content.trim()) throw new Error('The AI provider returned an empty response.');
 
     return {
       content,
@@ -58,7 +56,14 @@ export async function generateResponse(
       fallbackTriggered: false,
     };
   } catch (error) {
-    console.error('Live provider unavailable; using demo fallback', error);
-    return generateDemoResponse(input, onChunk);
+    console.error('Live provider unavailable', error);
+    const message = error instanceof Error ? error.message : 'Unknown provider error';
+    const content = `Reeka could not generate an answer: ${message}`;
+    onChunk(content);
+    return {
+      content,
+      providerUsed: input.model.provider,
+      fallbackTriggered: true,
+    };
   }
 }

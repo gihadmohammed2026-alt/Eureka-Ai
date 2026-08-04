@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Sparkles, Trash2, Database } from 'lucide-react';
+import { Sparkles, Trash2, Database, Activity, RefreshCw } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -19,10 +19,22 @@ export function SettingsView() {
   const [enableSkills, setEnableSkills] = React.useState(true);
   const [enableOptimizer, setEnableOptimizer] = React.useState(true);
   const [enableCompression, setEnableCompression] = React.useState(true);
+  const [providerStatus, setProviderStatus] = React.useState<{ configured: boolean; healthy: boolean; latencyMs?: number; label?: string; usage?: number | null; limit?: number | null; remaining?: number | null; message?: string } | null>(null);
+  const [checkingProvider, setCheckingProvider] = React.useState(false);
+
+  const checkProvider = React.useCallback(async () => {
+    setCheckingProvider(true);
+    try {
+      const response = await fetch('/api/provider-status', { cache: 'no-store' });
+      setProviderStatus(await response.json());
+    } catch { setProviderStatus({ configured: false, healthy: false, message: 'Diagnostics unavailable' }); }
+    finally { setCheckingProvider(false); }
+  }, []);
 
   React.useEffect(() => {
     setCacheStats(getCacheStats());
-  }, []);
+    void checkProvider();
+  }, [checkProvider]);
 
   const handleClearCache = () => {
     clearCache();
@@ -37,7 +49,7 @@ export function SettingsView() {
       <div>
         <h2 className="text-2xl font-bold">Settings</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Configure the Eureka orchestrator engine.
+          Configure the Reeka orchestrator engine.
         </p>
       </div>
 
@@ -78,6 +90,11 @@ export function SettingsView() {
         </CardContent>
       </Card>
 
+      <Card>
+        <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Activity className="h-4 w-4 text-primary" />Provider diagnostics</CardTitle><CardDescription>Server-side OpenRouter status. API keys are never returned to the browser.</CardDescription></CardHeader>
+        <CardContent className="space-y-3"><div className="flex items-center gap-3 rounded-md border p-3"><span className={`h-2.5 w-2.5 rounded-full ${providerStatus?.healthy ? 'bg-emerald-500' : 'bg-destructive'}`} /><div className="min-w-0 flex-1"><p className="text-sm font-medium">{providerStatus?.healthy ? 'OpenRouter connected' : providerStatus?.configured ? 'OpenRouter unavailable' : 'OpenRouter not configured'}</p><p className="text-xs text-muted-foreground">{providerStatus?.message ?? (providerStatus?.latencyMs ? `OpenRouter - ${providerStatus.latencyMs}ms` : 'Checking connection...')}</p></div><Button variant="outline" size="sm" onClick={checkProvider} disabled={checkingProvider}><RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${checkingProvider ? 'animate-spin' : ''}`} />Test</Button></div>{providerStatus?.healthy ? <div className="grid grid-cols-3 gap-2 text-center"><Metric label="Usage" value={providerStatus.usage == null ? 'N/A' : `$${providerStatus.usage.toFixed(4)}`} /><Metric label="Limit" value={providerStatus.limit == null ? 'No limit' : `$${providerStatus.limit.toFixed(2)}`} /><Metric label="Remaining" value={providerStatus.remaining == null ? 'N/A' : `$${providerStatus.remaining.toFixed(2)}`} /></div> : null}</CardContent>
+      </Card>
+
       <MemorySettings />
 
       {/* Cache management */}
@@ -88,7 +105,7 @@ export function SettingsView() {
             Semantic Cache
           </CardTitle>
           <CardDescription>
-            {cacheStats.entries} cached answers · {cacheStats.totalHits} total hits
+            {cacheStats.entries} cached answers Â· {cacheStats.totalHits} total hits
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -165,4 +182,8 @@ function ToggleRow({
       <Switch checked={checked} onCheckedChange={onChange} />
     </div>
   );
+}
+
+function Metric({ label, value }: { label: string; value: string }) {
+  return <div className="rounded-md border p-2"><p className="text-[10px] text-muted-foreground">{label}</p><p className="mt-0.5 text-xs font-medium">{value}</p></div>;
 }

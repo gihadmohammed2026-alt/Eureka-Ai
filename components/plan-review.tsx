@@ -45,7 +45,7 @@ export function PlanReview({ plan, onApprove, onCancel }: PlanReviewProps) {
         <ListChecks className="h-4 w-4 text-primary" />
         <span className="text-sm font-semibold">Review Research Plan</span>
         <span className="text-[11px] text-muted-foreground ml-1">
-          Eureka decomposed your question into sub-questions. Edit, add, or remove them before continuing.
+          Reeka decomposed your question into sub-questions. Edit, add, or remove them before continuing.
         </span>
       </div>
 

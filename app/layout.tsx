@@ -5,11 +5,12 @@ import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 
 export const metadata: Metadata = {
-  title: 'Eureka AI — Intelligent AI Gateway & Orchestrator',
+  title: 'Reeka AI â€” Intelligent AI Gateway & Orchestrator',
+  icons: { icon: '/brand/reeka-mark.svg', apple: '/brand/reeka-mark.svg' },
   description:
-    'Eureka AI automatically selects the best model, optimizes prompts, manages memory, and minimizes costs — so you just ask.',
+    'Reeka AI automatically selects the best model, optimizes prompts, manages memory, and minimizes costs â€” so you just ask.',
   openGraph: {
-    title: 'Eureka AI',
+    title: 'Reeka AI',
     description: 'The AI gateway that thinks before it answers.',
   },
 };

@@ -46,14 +46,14 @@ function ViaBadge({ message }: { message: ChatMessage }) {
       </span>
       {message.trace && (
         <>
-          <span className="text-muted-foreground/40">·</span>
+          <span className="text-muted-foreground/40">Â·</span>
           <span className="text-[11px] text-muted-foreground flex items-center gap-0.5">
             <Clock className="h-2.5 w-2.5" />
             {message.trace.latencyMs}ms
           </span>
           {(message.saved ?? 0) > 0 && (
             <>
-              <span className="text-muted-foreground/40">·</span>
+              <span className="text-muted-foreground/40">Â·</span>
               <span className="text-[11px] text-success">
                 saved ${(message.saved ?? 0).toFixed(4)}
               </span>
@@ -104,7 +104,7 @@ export function MessageBubble({ message }: MessageBubbleProps) {
               className="flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
             >
               <RouteIcon className="h-3 w-3" />
-              {showTrace ? 'Hide' : 'Show'} how Eureka decided
+              {showTrace ? 'Hide' : 'Show'} how Reeka decided
             </button>
             {showTrace && (
               <div className="mt-2">

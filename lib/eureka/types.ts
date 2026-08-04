@@ -1,4 +1,4 @@
-// Eureka AI — Core type definitions shared across the orchestrator
+// Reeka AI â€” Core type definitions shared across the orchestrator
 
 export type ProviderId =
   | 'openai'
@@ -169,6 +169,8 @@ export interface DeepResearchResult {
   steps: ResearchStep[];
   totalLatencyMs: number;
   totalCost: number;
+  model?: string;
+  tokensUsed?: number;
 }
 
 export interface UsageStats {

@@ -41,23 +41,37 @@ export async function POST(request: Request) {
   }
 
   const { modelId, systemInstruction, prompt, context } = parsed.data;
-  const model = MODEL_MAP[modelId] ?? 'openrouter/auto';
+  let model = MODEL_MAP[modelId] ?? 'openrouter/auto';
   const messages = [
     { role: 'system', content: systemInstruction },
     ...context,
     { role: 'user', content: prompt },
   ];
 
-  const upstream = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+  const callOpenRouter = (requestedModel: string) => fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
       'HTTP-Referer': process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000',
-      'X-OpenRouter-Title': 'Eureka AI',
+      'X-OpenRouter-Title': 'Reeka AI',
     },
-    body: JSON.stringify({ model, messages, stream: true }),
+    body: JSON.stringify({ model: requestedModel, messages, stream: true }),
   });
+
+  let upstream: Response;
+  try {
+    upstream = await callOpenRouter(model);
+    if (upstream.status === 402 && model !== 'openrouter/free') {
+      model = 'openrouter/free';
+      upstream = await callOpenRouter(model);
+    }
+  } catch {
+    return Response.json(
+      { error: 'Unable to connect to OpenRouter. Check your network and try again.' },
+      { status: 502 }
+    );
+  }
 
   if (!upstream.ok || !upstream.body) {
     const details = await upstream.json().catch(() => null) as { error?: { message?: string } } | null;
@@ -116,7 +130,7 @@ export async function POST(request: Request) {
     headers: {
       'Content-Type': 'text/plain; charset=utf-8',
       'Cache-Control': 'no-cache, no-transform',
-      'X-Eureka-Model': model,
+      'X-Reeka-Model': model,
     },
   });
 }

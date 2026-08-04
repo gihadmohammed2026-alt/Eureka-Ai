@@ -17,7 +17,7 @@ const FEATURES = [
   {
     icon: Brain,
     title: 'Smart Model Router',
-    desc: 'Analyzes complexity, language, and reasoning needs — then routes to the cheapest capable model.',
+    desc: 'Analyzes complexity, language, and reasoning needs â€” then routes to the cheapest capable model.',
   },
   {
     icon: Sparkles,
@@ -27,7 +27,7 @@ const FEATURES = [
   {
     icon: Wrench,
     title: 'Skills Engine',
-    desc: 'Calculator, JSON formatter, Base64, timestamps and more — answered instantly, no LLM needed.',
+    desc: 'Calculator, JSON formatter, Base64, timestamps and more â€” answered instantly, no LLM needed.',
   },
   {
     icon: Database,
@@ -47,12 +47,12 @@ const FEATURES = [
   {
     icon: Shield,
     title: 'Model Fallback',
-    desc: 'If a provider fails, Eureka retries with the next best model automatically.',
+    desc: 'If a provider fails, Reeka retries with the next best model automatically.',
   },
   {
     icon: Route,
     title: 'Provider Abstraction',
-    desc: 'OpenAI, Claude, Gemini, DeepSeek, Qwen, Mistral, Codex, OpenRouter — one unified interface.',
+    desc: 'OpenAI, Claude, Gemini, DeepSeek, Qwen, Mistral, Codex, OpenRouter â€” one unified interface.',
   },
 ];
 
@@ -70,12 +70,9 @@ export function Landing({ onStart, onAnalytics }: LandingProps) {
       {/* Nav */}
       <header className="relative z-10 flex items-center justify-between px-6 py-4 max-w-7xl mx-auto">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-11 items-center rounded-md bg-sidebar px-3 shadow-sm">
-            <img
-              src="/eureka-ai-wordmark-white.svg"
-              alt="Eureka AI"
-              className="h-7 w-auto"
-            />
+          <div className="flex h-11 items-center gap-2.5 rounded-md bg-sidebar px-3 shadow-sm">
+            <img src="/brand/reeka-mark.svg" alt="Reeka AI" className="h-8 w-8 rounded-md object-cover" />
+            <span className="text-sm font-semibold text-white">Reeka AI</span>
           </div>
           <Badge variant="secondary" className="text-[10px]">AI Gateway</Badge>
         </div>
@@ -97,9 +94,9 @@ export function Landing({ onStart, onAnalytics }: LandingProps) {
           <span className="text-gradient">thinks before it answers.</span>
         </h1>
         <p className="mt-6 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-          Eureka AI isn&apos;t another chatbot. It&apos;s a smart orchestrator that
+          Reeka AI isn&apos;t another chatbot. It&apos;s a smart orchestrator that
           automatically selects the best model, optimizes prompts, manages memory,
-          and minimizes costs — so you just ask.
+          and minimizes costs â€” so you just ask.
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Button size="lg" onClick={onStart} className="gap-2">
@@ -160,7 +157,7 @@ export function Landing({ onStart, onAnalytics }: LandingProps) {
       <section className="relative z-10 max-w-4xl mx-auto px-6 py-12">
         <h2 className="text-center text-2xl font-bold mb-2">Built-in Skills</h2>
         <p className="text-center text-sm text-muted-foreground mb-8">
-          Answered instantly — the LLM is skipped entirely.
+          Answered instantly â€” the LLM is skipped entirely.
         </p>
         <div className="flex flex-wrap justify-center gap-2">
           {skills.map((s) => (
@@ -180,17 +177,17 @@ export function Landing({ onStart, onAnalytics }: LandingProps) {
         <div className="rounded-2xl border border-border bg-card/50 p-8 backdrop-blur">
           <h2 className="text-2xl font-bold mb-2">Ready to experience it?</h2>
           <p className="text-sm text-muted-foreground mb-6">
-            Ask anything. Watch Eureka decide the optimal path in real time.
+            Ask anything. Watch Reeka decide the optimal path in real time.
           </p>
           <Button size="lg" onClick={onStart} className="gap-2">
-            Launch Eureka AI
+            Launch Reeka AI
             <Sparkles className="h-4 w-4" />
           </Button>
         </div>
       </section>
 
       <footer className="relative z-10 border-t border-border py-6 text-center text-xs text-muted-foreground">
-        Eureka AI — Intelligent AI Gateway &amp; Orchestrator
+        Reeka AI â€” Intelligent AI Gateway &amp; Orchestrator
       </footer>
     </div>
   );

@@ -1,141 +1,131 @@
 <div align="center">
+  <img src="public/brand/reeka-mark.svg" alt="Reeka AI logo" width="84" />
 
-# Eureka AI
+# Reeka AI
 
-### Intelligent multi-model orchestration, grounded research, and visible cost control
+### Multi-model chat, grounded research, and an inspectable task workspace
 
 [![Next.js](https://img.shields.io/badge/Next.js-13.5-111111?logo=nextdotjs&logoColor=white)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-18-149ECA?logo=react&logoColor=white)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.2-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![OpenRouter](https://img.shields.io/badge/OpenRouter-Live_AI-F34F1C)](https://openrouter.ai/)
+[![OpenRouter](https://img.shields.io/badge/OpenRouter-Live_AI-FF5A2A)](https://openrouter.ai/)
 [![Supabase](https://img.shields.io/badge/Supabase-Optional-3FCF8E?logo=supabase&logoColor=white)](https://supabase.com/)
 
-**[Quick start](#quick-start) · [Features](#features) · [Architecture](#architecture) · [Configuration](#configuration) · [Deployment](#deployment)**
-
+[Features](#features) | [Screenshots](#screenshots) | [Quick start](#quick-start) | [Architecture](#architecture) | [Security](#security)
 </div>
-
-![Eureka AI landing page](docs/screenshots/landing-page.png)
 
 ## Overview
 
-Eureka AI is a production-oriented AI workspace that decides how a request should be handled before sending it to a model. It classifies intent and complexity, improves prompts, checks built-in skills and cache, routes to an appropriate provider, streams the answer, and records the resulting cost, latency, and savings.
+Reeka AI is a locally runnable AI workspace that routes each request through the most appropriate workflow. Use normal chat for fast answers, Research for an editable evidence plan and cited report, or Compare to evaluate two models side by side.
 
-The application works immediately in demo mode. Adding one server-side OpenRouter key enables live model responses and citation-backed web research. Supabase is optional: when it is not configured, Eureka automatically persists conversations and settings in the browser.
+The interface makes model choice, task progress, sources, token usage, estimated cost, and fallback behavior visible. OpenRouter enables live AI responses. Supabase is optional; without it, conversations and settings remain in the current browser.
 
-## Product tour
+## Screenshots
 
-### Focused chat workspace
+### Home and workspace modes
 
-![Eureka AI chat workspace](docs/screenshots/chat-workspace.png)
+![Reeka AI home](docs/screenshots/landing-page.png)
 
-The workspace keeps the conversation, model controls, research state, comparison results, and routing details accessible without interrupting the prompt flow.
+The primary composer exposes Chat, Research, and Compare as mutually exclusive modes, with templates, skills, file context, and automatic routing in one focused surface.
 
-### Usage analytics and cost visibility
+### Chat and task workspace
 
-![Eureka AI analytics dashboard](docs/screenshots/analytics-dashboard.png)
+![Reeka AI chat workspace](docs/screenshots/chat-workspace.png)
 
-Analytics brings request volume, token usage, provider distribution, latency, savings, and budget controls into one operational view.
+Research plans, live task status, cited sources, artifacts, report editing, and execution controls stay attached to the conversation.
+
+### Analytics and cost visibility
+
+![Reeka AI analytics dashboard](docs/screenshots/analytics-dashboard.png)
+
+Usage analytics show requests, tokens, latency, provider distribution, model usage, estimated cost, savings, and budget status.
 
 ## Features
 
 | Area | Capabilities |
 | --- | --- |
-| **AI orchestration** | Request classification, prompt optimization, automatic routing, streaming output, fallback selection, and decision traces |
-| **Model comparison** | Choose two agents, prevent duplicate selections, run them concurrently, and compare output, tokens, cost, and latency |
-| **Grounded research** | Editable research plan, clarification before costly runs, OpenRouter web search, real citation annotations, and structured reports |
-| **Task workspace** | Live tasks and subtasks, pause/resume with browser persistence, progress timeline, and pre-run token/cost estimates |
-| **Artifacts and sources** | Dedicated side panel for reports, downloads, copy actions, cited sources, and execution status |
-| **Skill library** | Ready-to-use research, comparison, code review, data analysis, reporting, and summarization workflows |
-| **User-controlled memory** | Explicit preferences, context, and instructions with review, individual deletion, and clear-all controls |
-| **Local skills** | Calculator, JSON formatting, Base64, timestamps, unit conversion, and Markdown formatting without an LLM call |
-| **Memory and cache** | Semantic response cache, visible cache hits, savings calculation, and long-conversation compression |
-| **Conversations** | Create, search, pin, organize, share, export, and delete chats with responsive desktop and mobile navigation |
-| **Attachments** | Read text and code files up to 2 MB and include their content safely in the prompt context |
-| **Analytics** | Requests, tokens, provider usage, model usage, latency, savings, daily/monthly charts, budgets, and CSV export |
-| **Prompt tools** | Reusable templates, starter prompts, Research mode, Compare mode, and automatic routing |
-| **Persistence** | Supabase cloud storage when configured; transparent localStorage fallback when it is not |
+| **Workspace modes** | Chat, Research, and Compare modes with a clear segmented selector |
+| **AI orchestration** | Intent classification, prompt optimization, automatic routing, streaming responses, fallback selection, and trace details |
+| **Free fallback** | Retries through `openrouter/free` when a paid route returns a credit-required response |
+| **Model comparison** | Persistent two-model selection, duplicate prevention, parallel responses, cost, latency, and token comparison |
+| **Deep research** | Clarification, editable plan approval, web research, citations, pause/resume, and structured synthesis |
+| **Research controls** | Depth, language, country, timeframe, source limit, cost limit, and approval preference |
+| **Task workspace** | Tasks, subtasks, sources, artifacts, knowledge files, schedules, report tools, and sandbox preview |
+| **Report editor** | Edit, improve, condense, strengthen, copy, download Markdown/HTML, and print to PDF |
+| **Source management** | Open, pin, exclude, and review cited sources separately from the report |
+| **Knowledge library** | Store approved text, code, CSV, JSON, and Markdown context locally |
+| **File RAG** | Validate attached files, split text into chunks, and send only sections relevant to the question |
+| **Skills and templates** | Built-in workflows for research, strategy, code review, analysis, writing, and productivity |
+| **User memory** | Explicit opt-in preferences and context with individual deletion and clear-all controls |
+| **Conversations** | Create, search, pin, organize, share, export, and delete conversations |
+| **Analytics** | Provider/model breakdowns, daily and monthly charts, budgets, cost savings, and CSV export |
+| **Diagnostics** | Health, readiness, and safe OpenRouter status checks without exposing the API key |
+| **Persistence** | Supabase when configured, with browser-local fallback when it is not |
+| **Responsive UI** | Desktop and mobile navigation with stable composer and workspace layouts |
 
-## Task workspace
+## Workspace workflow
 
-Eureka borrows the strongest workflow ideas from agent products while remaining a single independent Next.js application:
+1. Reeka classifies the request and selects a workflow.
+2. Research requests can ask one clarification question before execution.
+3. Reeka creates an editable plan and waits for approval.
+4. The plan becomes visible tasks and subtasks with live status.
+5. A running research task can be paused and resumed from browser storage.
+6. Sources are normalized and attached to the completed report.
+7. The report becomes an editable artifact that can be exported or improved.
 
-1. Ambiguous research requests ask one focused clarification question before consuming model credits.
-2. Eureka creates an editable plan and waits for approval.
-3. The approved plan becomes visible tasks and subtasks with live status.
-4. A running research request can be paused; its query, plan, and progress are saved in local browser storage.
-5. Resuming reopens the approved plan and continues through Eureka's own OpenRouter research route.
-6. Completed reports become downloadable Markdown artifacts with a source panel and task history.
-
-The **Skills** menu provides structured starting prompts for common workflows. User memory is opt-in and managed under **Settings → User memory**. Eureka never infers or saves personal memory automatically.
 ## Runtime modes
 
-| OpenRouter | Supabase | Result |
+| OpenRouter | Supabase | Behavior |
 | --- | --- | --- |
-| Configured | Configured | Live AI, live research, and cloud persistence |
+| Configured | Configured | Live AI, research, diagnostics, and cloud persistence |
 | Configured | Not configured | Live AI and research with browser-local persistence |
-| Not configured | Configured | Demonstration responses with cloud persistence |
-| Not configured | Not configured | Fully usable local demonstration mode |
-
-Demo research never fabricates links or presents sample URLs as verified sources.
-
-## Supported routing targets
-
-| Provider | Workspace choices | OpenRouter behavior |
-| --- | --- | --- |
-| OpenAI | GPT-4o, GPT-4o mini | Stable latest-family aliases |
-| Anthropic | Claude 3.5 Sonnet, Claude 3 Haiku | Stable latest-family aliases |
-| Google | Gemini 1.5 Flash, Gemini 1.5 Pro | Stable latest-family aliases |
-| DeepSeek | Chat, Reasoner | Provider model routes |
-| Qwen | Max, Turbo | Provider model routes |
-| Mistral | Large, Small | Provider model routes |
-| Codex | Codex Mini | OpenAI mini-family route |
-| OpenRouter | Auto | OpenRouter automatic model selection |
-
-Labels remain familiar in the interface while the server uses current OpenRouter aliases where available, reducing breakage as providers retire dated model versions.
+| Not configured | Configured | Local demonstration responses with cloud persistence |
+| Not configured | Not configured | Fully local demonstration workspace |
 
 ## Architecture
 
 ```text
-User prompt
+User request
     |
-    +--> Built-in skill? ---------> Instant local answer
+    +--> Local skill match --------> Instant local response
     |
-    +--> Semantic cache hit? -----> Cached answer
-    |
-    v
-Classify request -> Optimize prompt -> Choose model and fallback
+    +--> Semantic cache hit -------> Cached response
     |
     v
-Server-side /api/chat -> OpenRouter -> Stream response
+Classify -> Optimize -> Route model -> Select fallback
     |
     v
-Record tokens, cost, latency, route, and estimated savings
+/api/chat -> OpenRouter -> streamed text
+    |
+    v
+Persist conversation + usage trace
 
 Research request
     |
     v
-Build plan -> User approval -> /api/research
+Clarify -> Build plan -> User approval -> /api/research
     |
     v
-OpenRouter web-search tool -> Cited report + normalized sources
+Web search -> Sources -> Synthesis -> Editable artifact
 ```
 
-### Service boundaries
+### Main boundaries
 
-- `app/api/chat/route.ts` validates requests, protects credentials, maps models, and converts OpenRouter SSE into a browser-friendly text stream.
-- `app/api/research/route.ts` invokes the OpenRouter web-search server tool and normalizes citation annotations.
-- `lib/eureka/` owns classification, optimization, skills, cache, routing, comparison, research, resumable task state, artifacts, memory, and provider-independent response contracts.
-- `lib/db-safe.ts` selects Supabase or local browser persistence without changing component APIs.
-- `lib/analytics.ts` aggregates the same usage model across both persistence modes.
+- `app/api/chat/route.ts`: validates chat requests, protects credentials, selects OpenRouter routes, and converts SSE to text streaming.
+- `app/api/research/route.ts`: applies research settings, invokes web search, and normalizes citations and usage.
+- `app/api/health`, `app/api/ready`, `app/api/provider-status`: operational and provider diagnostics.
+- `lib/eureka/`: routing, optimization, research, skills, memory, cache, file retrieval, and workspace state.
+- `lib/db-safe.ts`: selects Supabase or browser persistence behind one component API.
+- `components/workspace-sidecar.tsx`: artifacts, sources, tasks, knowledge, schedules, settings, and sandbox UI.
 
 ## Quick start
 
 ### Requirements
 
-- Node.js 18 or newer
+- Node.js 20 LTS recommended
 - npm
-- OpenRouter API key for live AI and research (optional)
-- Supabase project for cross-device persistence (optional)
+- OpenRouter API key for live responses
+- Supabase project only when cloud persistence is required
 
 ### Install
 
@@ -148,18 +138,20 @@ npm install
 
 ### Configure
 
-Copy `.env.example` to `.env.local`:
+Create `.env.local` from `.env.example`:
 
 ```env
 OPENROUTER_API_KEY=your_server_side_openrouter_key
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 
 # Optional cloud persistence
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
 ```
 
-Start the application:
+Never prefix a private provider key with `NEXT_PUBLIC_`.
+
+### Run
 
 ```bash
 npm run dev
@@ -169,88 +161,81 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Configuration
 
-| Variable | Required | Scope | Purpose |
+| Variable | Required | Visibility | Purpose |
 | --- | --- | --- | --- |
-| `OPENROUTER_API_KEY` | No | Server only | Enables live chat and grounded web research |
-| `NEXT_PUBLIC_APP_URL` | Recommended | Public | Identifies the application URL to OpenRouter |
-| `NEXT_PUBLIC_SUPABASE_URL` | No | Public | Enables Supabase persistence |
+| `OPENROUTER_API_KEY` | For live AI | Server only | Chat, comparison, research, and provider diagnostics |
+| `NEXT_PUBLIC_APP_URL` | Recommended | Public | Application identity supplied to OpenRouter |
+| `NEXT_PUBLIC_SUPABASE_URL` | No | Public | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | No | Public | Browser-safe Supabase anonymous key |
 
-When Supabase is enabled, run the SQL files in `supabase/migrations` in timestamp order. They create the conversation, message, usage, budget, and prompt-template tables used by the application.
+## API routes
 
-## Security and cost controls
-
-- Model credentials are read only by server routes and never sent to the browser bundle.
-- `.env`, `.env.local`, and other local environment files are excluded from Git.
-- Never use a `NEXT_PUBLIC_` prefix for private provider keys.
-- Revoke any key that appears in a screenshot, commit, issue, chat message, or shared log.
-- OpenRouter model calls consume credits according to the selected model and token usage.
-- Research adds web-search cost to the underlying model cost.
-- Set per-key credit limits in OpenRouter before sharing or deploying the application.
-- Supabase Row Level Security should remain enabled for every user-owned table.
+| Route | Purpose |
+| --- | --- |
+| `POST /api/chat` | Stream a routed model response |
+| `POST /api/research` | Generate a grounded research report |
+| `GET /api/health` | Confirm the web service is running |
+| `GET /api/ready` | Confirm required runtime configuration |
+| `GET /api/provider-status` | Test OpenRouter safely and return non-secret usage status |
 
 ## Scripts
 
 | Command | Purpose |
 | --- | --- |
-| `npm run dev` | Start the local development server |
-| `npm run typecheck` | Run strict TypeScript validation |
+| `npm run dev` | Start the development server |
+| `npm run typecheck` | Validate TypeScript without emitting files |
 | `npm run lint` | Run Next.js lint checks |
-| `npm run build` | Create an optimized production build |
+| `npm run build` | Create a production build |
 | `npm run start` | Serve the production build |
 
-## Technology stack
+## Security
 
-- Next.js 13 App Router, React 18, and TypeScript
-- Tailwind CSS with reusable design tokens
-- Radix UI primitives and Lucide icons
-- OpenRouter Chat Completions and web-search server tools
-- Supabase database with localStorage fallback
-- Recharts analytics and Sonner notifications
-- Zod validation and React Hook Form
+- Provider keys are read only in server routes and are never returned to the browser.
+- `.env.local` and other local environment files are ignored by Git.
+- Provider diagnostics never return the key or a masked key label.
+- Attachments are checked for size, extension, and MIME consistency before use.
+- File retrieval sends only relevant text chunks instead of the full attachment.
+- The HTML/JavaScript preview uses a sandboxed iframe.
+- Set OpenRouter credit limits before sharing or deploying the application.
+- Keep Supabase Row Level Security enabled for user-owned tables.
+- Revoke any key exposed in a screenshot, commit, issue, message, or shared log.
 
 ## Project structure
 
 ```text
-app/
-  api/chat/                 Live streaming chat endpoint
-  api/research/             Grounded research endpoint
-  layout.tsx                Root metadata, fonts, and providers
-  page.tsx                  Application entry point
-components/                 Product views, task workspace, skills, memory, and feature components
-components/ui/              Reusable Radix-based primitives
-hooks/                      Shared React hooks
-lib/db-safe.ts              Cloud/local persistence adapter
-lib/analytics.ts            Usage aggregation and reporting
-lib/eureka/                 Orchestration and AI domain logic
-public/                     Eureka AI brand assets
-supabase/migrations/        Database schema migrations
-docs/screenshots/           Repository product screenshots
+app/                 Next.js pages, metadata, and server API routes
+components/          Product views and workspace components
+components/ui/       Reusable Radix UI primitives
+lib/eureka/          AI orchestration and workspace domain logic
+lib/db-safe.ts       Supabase/browser persistence adapter
+public/brand/        Reeka AI logo assets
+docs/screenshots/    Product screenshots
+supabase/migrations/ Optional cloud persistence schema
 ```
 
-## Deployment
+## Design and architecture inspiration
 
-The included `netlify.toml` supports deployment through the Netlify Next.js plugin. For any hosting platform:
+Reeka AI adapts workflow ideas from [ByteDance DeerFlow](https://github.com/bytedance/deer-flow) and production patterns evaluated from Reeka workspace implementations. It remains an independent Next.js application and does not require a DeerFlow runtime.
 
-1. Add `OPENROUTER_API_KEY` as a protected server environment variable.
-2. Set `NEXT_PUBLIC_APP_URL` to the deployed HTTPS URL.
-3. Add the optional Supabase variables when cloud persistence is required.
-4. Run `npm run build` and serve the generated Next.js application.
-5. Confirm that `/api/chat` and `/api/research` execute in a Node.js server runtime.
+## Current limitations
+
+- Free OpenRouter models can be slower and have lower daily rate limits.
+- Browser schedules run only while Reeka AI is open; server-side scheduling requires deployment infrastructure.
+- The current knowledge library supports text-readable formats. Native PDF, DOCX, and XLSX extraction requires server-side extraction dependencies.
+- The sandbox is an isolated browser preview, not a server command-execution environment.
 
 ## Validation checklist
 
-- Landing page and workspace render on desktop and mobile.
-- Chat streams a real response when OpenRouter is configured.
-- Research returns a report with citation sources.
-- Compare mode runs two distinct model selections.
-- Conversations survive refresh in local or Supabase mode.
-- Favorite, share, export, templates, attachments, budgets, and analytics are interactive.
-- No `.env.local` file or provider credential is staged by Git.
+- [ ] `.env.local` is not staged.
+- [ ] `npm run typecheck` passes.
+- [ ] `npm run build` passes.
+- [ ] `/api/health` returns `Reeka AI` with status `ok`.
+- [ ] Chat returns a live response with a configured OpenRouter key.
+- [ ] Research, Compare, attachments, Workspace, and analytics are interactive.
 
 ---
 
 <div align="center">
-  <strong>Eureka AI</strong><br />
-  Built for transparent routing, grounded answers, and measurable AI operations.
+  <strong>Reeka AI</strong><br />
+  Transparent routing, grounded work, and visible AI operations.
 </div>

@@ -31,7 +31,7 @@ export function exportUsageCsv(events: DbUsageEvent[]) {
 
   const rows: (string | number | boolean | null | undefined)[][] = [];
 
-  rows.push(['Eureka AI — Usage Report']);
+  rows.push(['Reeka AI â€” Usage Report']);
   rows.push(['Generated', new Date().toISOString()]);
   rows.push([]);
   rows.push(['--- Per-Provider Breakdown ---']);

@@ -16,7 +16,7 @@ function pickByCategory(category: string, prompt: string): string {
   const p = prompt.toLowerCase();
 
   if (category === 'programming') {
-    return `Here's an approach:\n\n\`\`\`typescript\nfunction solve(input: string): string {\n  // Eureka routed this to a code-specialized model.\n  return input.split('').reverse().join('');\n}\n\`\`\`\n\nThis runs in O(n) time. Adjust the implementation to your exact input shape.`;
+    return `Here's an approach:\n\n\`\`\`typescript\nfunction solve(input: string): string {\n  // Reeka routed this to a code-specialized model.\n  return input.split('').reverse().join('');\n}\n\`\`\`\n\nThis runs in O(n) time. Adjust the implementation to your exact input shape.`;
   }
   if (category === 'math') {
     const nums = prompt.match(/-?\d+(\.\d+)?/g);
@@ -24,9 +24,9 @@ function pickByCategory(category: string, prompt: string): string {
       const a = parseFloat(nums[0]);
       const b = parseFloat(nums[1]);
       if (p.includes('+')) return `${a} + ${b} = ${(a + b).toFixed(4).replace(/\.?0+$/, '')}.`;
-      if (p.includes('-')) return `${a} − ${b} = ${(a - b).toFixed(4).replace(/\.?0+$/, '')}.`;
-      if (p.includes('*') || p.includes('×')) return `${a} × ${b} = ${(a * b).toFixed(4).replace(/\.?0+$/, '')}.`;
-      if (p.includes('/') || p.includes('÷')) return b !== 0 ? `${a} ÷ ${b} = ${(a / b).toFixed(4).replace(/\.?0+$/, '')}.` : 'Division by zero is undefined.';
+      if (p.includes('-')) return `${a} âˆ’ ${b} = ${(a - b).toFixed(4).replace(/\.?0+$/, '')}.`;
+      if (p.includes('*') || p.includes('Ã—')) return `${a} Ã— ${b} = ${(a * b).toFixed(4).replace(/\.?0+$/, '')}.`;
+      if (p.includes('/') || p.includes('Ã·')) return b !== 0 ? `${a} Ã· ${b} = ${(a / b).toFixed(4).replace(/\.?0+$/, '')}.` : 'Division by zero is undefined.';
     }
     return `Working through this step by step:\n\n1. Identify the knowns and unknowns.\n2. Apply the relevant formula.\n3. Solve and verify.\n\nThe result follows from careful substitution.`;
   }
@@ -34,13 +34,13 @@ function pickByCategory(category: string, prompt: string): string {
     return `Here is the translation:\n\n> [translated text]\n\n*Note: tone and register preserved from the source.*`;
   }
   if (category === 'creative') {
-    return `The horizon bent where the data met the dawn — a single line of light tracing the edge of everything that could be known. She watched it compile, word by word, until the silence became a sentence.`;
+    return `The horizon bent where the data met the dawn â€” a single line of light tracing the edge of everything that could be known. She watched it compile, word by word, until the silence became a sentence.`;
   }
   if (category === 'analysis') {
-    return `## Analysis\n\n**Key considerations:**\n- *Strengths* — the approach is sound and well-scoped.\n- *Trade-offs* — speed vs. completeness.\n- *Implications* — downstream effects depend on context.\n\n### Recommendation\nProceed with measured confidence, validating assumptions as you go.`;
+    return `## Analysis\n\n**Key considerations:**\n- *Strengths* â€” the approach is sound and well-scoped.\n- *Trade-offs* â€” speed vs. completeness.\n- *Implications* â€” downstream effects depend on context.\n\n### Recommendation\nProceed with measured confidence, validating assumptions as you go.`;
   }
   if (category === 'reasoning') {
-    return `Let me reason through this carefully.\n\n1. **Premise** — the question assumes a relationship between the parts.\n2. **Inference** — given the constraints, the most consistent conclusion is that each factor reinforces the others.\n3. **Verification** — checking against edge cases confirms the result holds.\n\nTherefore, the answer follows directly from the structure of the problem.`;
+    return `Let me reason through this carefully.\n\n1. **Premise** â€” the question assumes a relationship between the parts.\n2. **Inference** â€” given the constraints, the most consistent conclusion is that each factor reinforces the others.\n3. **Verification** â€” checking against edge cases confirms the result holds.\n\nTherefore, the answer follows directly from the structure of the problem.`;
   }
   if (category === 'knowledge') {
     return `Here's a concise overview:\n\nThe subject refers to a well-established concept with roots in both theory and practice. Its modern form integrates several key principles, and it's commonly applied across a range of domains.\n\nKey points:\n- It emerged from foundational work in the field.\n- It has practical, everyday applications.\n- Ongoing developments continue to refine it.`;
@@ -84,7 +84,7 @@ export async function generateResponse(
 export function simulateFallback(): { content: string; providerUsed: ProviderId } {
   return {
     content:
-      'The primary provider was unavailable, so Eureka automatically retried with a fallback model. Here is the response.',
+      'The primary provider was unavailable, so Reeka automatically retried with a fallback model. Here is the response.',
     providerUsed: 'openrouter',
   };
 }

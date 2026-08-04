@@ -121,10 +121,10 @@ export function ChatInput({ onSend, disabled, streaming, compareMode, onToggleCo
           onKeyDown={handleKeyDown}
           placeholder={
             researchMode
-              ? 'Ask a research question — Eureka will plan, search, analyze, and synthesize a full report'
+              ? 'Ask a research question â€” Reeka will plan, search, analyze, and synthesize a full report'
               : compareMode
-              ? 'Ask anything — Eureka sends to two models side-by-side'
-              : 'Ask anything — Eureka picks the best model automatically'
+              ? 'Ask anything â€” Reeka sends to two models side-by-side'
+              : 'Ask anything â€” Reeka picks the best model automatically'
           }
           disabled={disabled}
           className="min-h-[44px] resize-none border-0 bg-transparent p-2 focus-visible:ring-0 focus-visible:ring-offset-0"
@@ -148,7 +148,7 @@ export function ChatInput({ onSend, disabled, streaming, compareMode, onToggleCo
           ? 'Deep Research decomposes your question into sub-questions, searches for sources, and synthesizes a structured report with citations.'
           : compareMode
           ? 'A/B mode sends your prompt to two different models at once so you can compare quality, cost, and speed.'
-          : 'Eureka may use skills, cache, or smart routing to answer faster and cheaper.'}
+          : 'Reeka may use skills, cache, or smart routing to answer faster and cheaper.'}
       </p>
     </div>
   );

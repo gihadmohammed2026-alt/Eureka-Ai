@@ -171,7 +171,7 @@ export function Sidebar({
       >
         {/* Brand */}
         <div className="flex h-14 items-center gap-3 border-b border-white/10 px-4">
-          <img src="/eureka-ai-wordmark-white.svg" alt="Eureka AI" className="h-7 w-auto max-w-[150px] flex-1 object-contain object-left" />
+          <div className="flex min-w-0 flex-1 items-center gap-2.5"><img src="/brand/reeka-mark.svg" alt="Reeka AI" className="h-8 w-8 shrink-0 rounded-md object-cover" /><span className="truncate text-sm font-semibold text-white">Reeka AI</span></div>
           <Button variant="ghost" size="icon" className="hidden h-8 w-8 text-white/70 hover:bg-white/10 hover:text-white md:flex" onClick={onToggleCollapse}>
             <PanelLeftClose className="h-4 w-4" />
           </Button>
@@ -448,7 +448,7 @@ function ConversationItem({
               className="text-xs"
             >
               <FolderPlus className="h-3 w-3 mr-1.5" />
-              New folder…
+              New folderâ€¦
             </DropdownMenuItem>
           )}
         </DropdownMenuContent>

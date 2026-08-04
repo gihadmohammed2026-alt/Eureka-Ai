@@ -29,7 +29,7 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
       )}
       <div className={cn('min-w-0 max-w-[88%]', isUser && 'flex flex-col items-end')}>
         <div className="mb-1.5 flex items-center gap-2 text-xs">
-          <span className="font-semibold">{isUser ? 'You' : 'Eureka AI'}</span>
+          <span className="font-semibold">{isUser ? 'You' : 'Reeka AI'}</span>
           <span className="text-muted-foreground">{new Date(message.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
         </div>
         {isUser ? (
@@ -43,8 +43,8 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
               <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-3 text-[11px] text-muted-foreground">
                 {message.viaSkill ? <Wrench className="h-3 w-3 text-success" /> : message.viaCache ? <Database className="h-3 w-3 text-info" /> : <Sparkles className="h-3 w-3" style={{ color: provider?.color }} />}
                 <span>{message.viaSkill ? message.model?.replace('skill:', '') : message.viaCache ? 'Semantic cache' : provider?.label}</span>
-                {message.trace && <><span>·</span><Clock3 className="h-3 w-3" /><span>{(message.trace.latencyMs / 1000).toFixed(1)}s</span></>}
-                {(message.saved ?? 0) > 0 && <><span>·</span><span className="text-success">saved ${(message.saved ?? 0).toFixed(4)}</span></>}
+                {message.trace && <><span>Â·</span><Clock3 className="h-3 w-3" /><span>{(message.trace.latencyMs / 1000).toFixed(1)}s</span></>}
+                {(message.saved ?? 0) > 0 && <><span>Â·</span><span className="text-success">saved ${(message.saved ?? 0).toFixed(4)}</span></>}
               </div>
             )}
             <div className="mt-2 flex items-center gap-1 text-muted-foreground">
