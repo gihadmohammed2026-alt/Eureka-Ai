@@ -13,6 +13,7 @@ interface LocalMessage extends ChatMessage {
 
 interface LocalUsageEvent {
   id: string;
+  conversation_id: string | null;
   category: string | null;
   complexity: string | null;
   provider: string | null;
@@ -145,6 +146,7 @@ export async function recordUsageEvent(trace: OrchestratorTrace, conversationId?
   if (configured()) return remote.recordUsageEvent(trace, conversationId);
   const event: LocalUsageEvent = {
     id: crypto.randomUUID(),
+    conversation_id: conversationId || null,
     category: trace.classification.category,
     complexity: trace.classification.complexity,
     provider: trace.providerUsed,

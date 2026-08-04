@@ -7,6 +7,7 @@ import type { UsageStats } from './eureka/types';
 
 export interface DbUsageEvent {
   id: string;
+  conversation_id: string | null;
   category: string | null;
   complexity: string | null;
   provider: string | null;
@@ -24,23 +25,26 @@ export interface DbUsageEvent {
   created_at: string;
 }
 
-export function fetchUsageEvents(days = 30): Promise<DbUsageEvent[]> {
+export function fetchUsageEvents(days = 30, conversationId?: string): Promise<DbUsageEvent[]> {
   if (!isSupabaseConfigured()) {
     const cutoff = Date.now() - days * 86400000;
     return Promise.resolve(
-      getLocalUsageEvents().filter((event) => new Date(event.created_at).getTime() >= cutoff) as DbUsageEvent[]
+      getLocalUsageEvents().filter((event) =>
+        new Date(event.created_at).getTime() >= cutoff &&
+        (!conversationId || event.conversation_id === conversationId)
+      ) as DbUsageEvent[]
     );
   }
   const sb = getSupabase();
   const since = new Date();
   since.setDate(since.getDate() - days);
-  return Promise.resolve(
-    sb
-      .from('usage_events')
-      .select('*')
-      .gte('created_at', since.toISOString())
-      .order('created_at', { ascending: true })
-  ).then(({ data, error }) => {
+  let query = sb
+    .from('usage_events')
+    .select('*')
+    .gte('created_at', since.toISOString())
+    .order('created_at', { ascending: true });
+  if (conversationId) query = query.eq('conversation_id', conversationId);
+  return Promise.resolve(query).then(({ data, error }) => {
     if (error) throw error;
     return (data as DbUsageEvent[]) || [];
   });

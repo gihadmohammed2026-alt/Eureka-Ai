@@ -69,6 +69,7 @@ export function AppShell() {
   const [search, setSearch] = React.useState('');
   const [events, setEvents] = React.useState<DbUsageEvent[]>([]);
   const [loadingEvents, setLoadingEvents] = React.useState(false);
+  const [analyticsConversationId, setAnalyticsConversationId] = React.useState<string | null>(null);
   const [compareMode, setCompareMode] = React.useState(false);
   const [compareSelection, setCompareSelection] = React.useState<CompareSelection>({
     modelAId: 'claude-3-5-sonnet',
@@ -513,8 +514,14 @@ export function AppShell() {
   function handleViewChange(v: 'chat' | 'analytics' | 'settings') {
     setSidebarView(v);
     if (v === 'analytics') {
+      if (view === 'chat' && !activeId) {
+        toast.info('Start or select a conversation to view its analytics');
+        return;
+      }
+      const conversationId = view === 'chat' ? activeId ?? undefined : undefined;
+      setAnalyticsConversationId(conversationId ?? null);
       setView('analytics');
-      loadEvents();
+      void loadEvents(conversationId);
     } else if (v === 'settings') {
       setView('settings');
     } else {
@@ -522,10 +529,10 @@ export function AppShell() {
     }
   }
 
-  async function loadEvents() {
+  async function loadEvents(conversationId?: string) {
     setLoadingEvents(true);
     try {
-      const evs = await fetchUsageEvents(30);
+      const evs = await fetchUsageEvents(30, conversationId);
       setEvents(evs);
     } catch (err) {
       console.error(err);
@@ -539,7 +546,7 @@ export function AppShell() {
   const activeConversation = conversations.find((item) => item.id === activeId);
 
   if (view === 'landing') {
-    return <Landing onStart={() => { setView('chat'); setSidebarView('chat'); }} onAnalytics={() => { setView('analytics'); setSidebarView('analytics'); void loadEvents(); }} />;
+    return <Landing onStart={() => { setView('chat'); setSidebarView('chat'); }} onAnalytics={() => { setAnalyticsConversationId(null); setView('analytics'); setSidebarView('analytics'); void loadEvents(); }} />;
   }
 
   return (
@@ -614,6 +621,8 @@ export function AppShell() {
               size="icon"
               className="h-9 w-9"
               onClick={() => handleViewChange('analytics')}
+              disabled={view === 'chat' && !activeId}
+              title={view === 'chat' ? 'Conversation analytics' : 'Analytics'}
             >
               <BarChart3 className="h-4 w-4" />
             </Button>
@@ -645,9 +654,11 @@ export function AppShell() {
             <div className="p-4 md:p-6 space-y-6 max-w-7xl mx-auto">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <h1 className="text-2xl font-bold">Analytics Dashboard</h1>
+                  <h1 className="text-2xl font-bold">{analyticsConversationId ? 'Conversation Analytics' : 'Analytics Dashboard'}</h1>
                   <p className="text-sm text-muted-foreground mt-1">
-                    Track requests, cost, savings, and performance across all your AI interactions.
+                    {analyticsConversationId
+                      ? `Requests, cost, tokens, and performance for ${activeConversation?.title || 'this conversation'}.`
+                      : 'Track requests, cost, savings, and performance across all your AI interactions.'}
                   </p>
                 </div>
                 <Button
