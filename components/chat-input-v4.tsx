@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { PromptTemplatePicker } from '@/components/prompt-template-picker';
+import { SkillPicker } from '@/components/skill-picker';
 import { CompareModelPicker, type CompareSelection } from '@/components/compare-model-picker';
 
 interface ChatInputProps {
@@ -89,6 +90,8 @@ export function ChatInput({ onSend, disabled, streaming, compareMode, onToggleCo
   }, [value]);
 
   const canSend = (value.trim().length > 0 || files.length > 0) && !readingFiles;
+  const estimatedTokens = Math.ceil((value.length + files.reduce((sum, file) => sum + file.content.length, 0)) / 4);
+  const estimatedCost = estimatedTokens * 0.000003;
 
   return (
     <div className="space-y-3">
@@ -114,6 +117,7 @@ export function ChatInput({ onSend, disabled, streaming, compareMode, onToggleCo
           <input ref={fileInputRef} type="file" multiple accept={ACCEPTED_EXTENSIONS.map((extension) => `.${extension}`).join(',')} onChange={handleFiles} className="sr-only" aria-label="Attach text files" />
           <Button type="button" variant="ghost" size="icon" className="h-8 w-8" title="Attach text files" disabled={disabled || readingFiles} onClick={() => fileInputRef.current?.click()}>{readingFiles ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}</Button>
           <PromptTemplatePicker onPick={setValue} disabled={disabled} />
+          <SkillPicker onPick={setValue} disabled={disabled} />
           <span className="flex h-8 items-center gap-1.5 px-2 text-xs text-muted-foreground" title="Eureka selects the best available model automatically"><Sparkles className="h-3.5 w-3.5 text-primary" /> Auto route</span>
           <div className="ml-auto flex items-center gap-1.5">
             <Button type="button" variant={researchMode ? 'secondary' : 'ghost'} size="sm" className="h-8 gap-1.5 text-xs" onClick={() => onToggleResearch?.(!researchMode)} disabled={disabled} aria-pressed={researchMode}><Microscope className={cn('h-3.5 w-3.5', researchMode && 'text-primary')} /><span className="hidden sm:inline">Research</span></Button>
@@ -122,7 +126,7 @@ export function ChatInput({ onSend, disabled, streaming, compareMode, onToggleCo
           </div>
         </div>
       </div>
-      <p className="text-center text-[11px] text-muted-foreground">Attach text or code files up to 2 MB. Eureka can make mistakes, so review important information.</p>
+      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground"><span>Attach text or code files up to 2 MB.</span>{estimatedTokens > 0 ? <><span>~{estimatedTokens.toLocaleString()} input tokens</span><span>Estimated from ${estimatedCost.toFixed(4)}</span></> : null}<span>Eureka can make mistakes, so review important information.</span></div>
     </div>
   );
 }

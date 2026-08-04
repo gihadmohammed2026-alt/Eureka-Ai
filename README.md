@@ -42,7 +42,11 @@ Analytics brings request volume, token usage, provider distribution, latency, sa
 | --- | --- |
 | **AI orchestration** | Request classification, prompt optimization, automatic routing, streaming output, fallback selection, and decision traces |
 | **Model comparison** | Choose two agents, prevent duplicate selections, run them concurrently, and compare output, tokens, cost, and latency |
-| **Grounded research** | Editable research plan, human approval, OpenRouter web search, real citation annotations, progress states, and structured reports |
+| **Grounded research** | Editable research plan, clarification before costly runs, OpenRouter web search, real citation annotations, and structured reports |
+| **Task workspace** | Live tasks and subtasks, pause/resume with browser persistence, progress timeline, and pre-run token/cost estimates |
+| **Artifacts and sources** | Dedicated side panel for reports, downloads, copy actions, cited sources, and execution status |
+| **Skill library** | Ready-to-use research, comparison, code review, data analysis, reporting, and summarization workflows |
+| **User-controlled memory** | Explicit preferences, context, and instructions with review, individual deletion, and clear-all controls |
 | **Local skills** | Calculator, JSON formatting, Base64, timestamps, unit conversion, and Markdown formatting without an LLM call |
 | **Memory and cache** | Semantic response cache, visible cache hits, savings calculation, and long-conversation compression |
 | **Conversations** | Create, search, pin, organize, share, export, and delete chats with responsive desktop and mobile navigation |
@@ -51,6 +55,18 @@ Analytics brings request volume, token usage, provider distribution, latency, sa
 | **Prompt tools** | Reusable templates, starter prompts, Research mode, Compare mode, and automatic routing |
 | **Persistence** | Supabase cloud storage when configured; transparent localStorage fallback when it is not |
 
+## Task workspace
+
+Eureka borrows the strongest workflow ideas from agent products while remaining a single independent Next.js application:
+
+1. Ambiguous research requests ask one focused clarification question before consuming model credits.
+2. Eureka creates an editable plan and waits for approval.
+3. The approved plan becomes visible tasks and subtasks with live status.
+4. A running research request can be paused; its query, plan, and progress are saved in local browser storage.
+5. Resuming reopens the approved plan and continues through Eureka's own OpenRouter research route.
+6. Completed reports become downloadable Markdown artifacts with a source panel and task history.
+
+The **Skills** menu provides structured starting prompts for common workflows. User memory is opt-in and managed under **Settings → User memory**. Eureka never infers or saves personal memory automatically.
 ## Runtime modes
 
 | OpenRouter | Supabase | Result |
@@ -108,7 +124,7 @@ OpenRouter web-search tool -> Cited report + normalized sources
 
 - `app/api/chat/route.ts` validates requests, protects credentials, maps models, and converts OpenRouter SSE into a browser-friendly text stream.
 - `app/api/research/route.ts` invokes the OpenRouter web-search server tool and normalizes citation annotations.
-- `lib/eureka/` owns classification, optimization, skills, cache, routing, comparison, research, and provider-independent response contracts.
+- `lib/eureka/` owns classification, optimization, skills, cache, routing, comparison, research, resumable task state, artifacts, memory, and provider-independent response contracts.
 - `lib/db-safe.ts` selects Supabase or local browser persistence without changing component APIs.
 - `lib/analytics.ts` aggregates the same usage model across both persistence modes.
 
@@ -201,7 +217,7 @@ app/
   api/research/             Grounded research endpoint
   layout.tsx                Root metadata, fonts, and providers
   page.tsx                  Application entry point
-components/                 Product views and feature components
+components/                 Product views, task workspace, skills, memory, and feature components
 components/ui/              Reusable Radix-based primitives
 hooks/                      Shared React hooks
 lib/db-safe.ts              Cloud/local persistence adapter

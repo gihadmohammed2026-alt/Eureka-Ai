@@ -45,8 +45,16 @@ import type { ResearchStep, DeepResearchResult } from '@/lib/eureka/types';
 import { PlanReview } from '@/components/plan-review';
 import { RoutingDetails } from '@/components/routing-details';
 import type { CompareSelection } from '@/components/compare-model-picker';
+import { WorkspaceSidecar } from '@/components/workspace-sidecar';
+import { ClarificationCard } from '@/components/clarification-card';
+import { clearSavedResearchRun, getSavedResearchRun, memoryContext, resultToArtifact, saveResearchRun, type SavedResearchRun, type WorkspaceArtifact } from '@/lib/eureka/workspace';
 
 type View = 'landing' | 'chat' | 'analytics' | 'settings';
+
+function needsResearchClarification(input: string) {
+  const words = input.trim().split(/\s+/).filter(Boolean);
+  return words.length < 6 || /\b(this|that|it|them|best option|latest)\b/i.test(input);
+}
 
 export function AppShell() {
   const [view, setView] = React.useState<View>('landing');
@@ -73,10 +81,18 @@ export function AppShell() {
   const [researchResult, setResearchResult] = React.useState<DeepResearchResult | null>(null);
   const [researching, setResearching] = React.useState(false);
   const [planForReview, setPlanForReview] = React.useState<string[] | null>(null);
+  const [researchArtifact, setResearchArtifact] = React.useState<WorkspaceArtifact | null>(null);
+  const [savedResearch, setSavedResearch] = React.useState<SavedResearchRun | null>(null);
+  const [clarification, setClarification] = React.useState<string | null>(null);
+  const researchAbortRef = React.useRef<AbortController | null>(null);
+  const researchPlanRef = React.useRef<string[]>([]);
+  const researchQueryRef = React.useRef('');
+  const clarificationResolveRef = React.useRef<((answer: string | null) => void) | null>(null);
   const planResolveRef = React.useRef<((v: { approved: boolean; plan: string[] }) => void) | null>(null);
 
   React.useEffect(() => {
     refreshConversations();
+    setSavedResearch(getSavedResearchRun());
     const savedPair = window.localStorage.getItem('eureka-compare-models');
     if (savedPair) {
       try {
@@ -235,7 +251,7 @@ export function AppShell() {
     await handleDelete(activeId);
   }
 
-  async function handleSend(text: string) {
+  async function handleSend(text: string, options?: { resumePlan?: string[]; skipClarification?: boolean }) {
     let convId = activeId;
     if (!convId) {
       try {
@@ -249,6 +265,15 @@ export function AppShell() {
       }
     }
 
+    if (researchMode && !options?.skipClarification && needsResearchClarification(text)) {
+      setStreaming(true);
+      setClarification('What scope, audience, location, or timeframe should this research focus on?');
+      const answer = await new Promise<string | null>((resolve) => { clarificationResolveRef.current = resolve; });
+      setClarification(null);
+      clarificationResolveRef.current = null;
+      if (answer) text = `${text}\n\nClarification: ${answer}`;
+    }
+    const promptForModel = text + memoryContext();
     const userMsg: ChatMessage = {
       id: crypto.randomUUID(),
       role: 'user',
@@ -270,71 +295,60 @@ export function AppShell() {
     setResearchSteps([]);
     setResearchResult(null);
 
-    if (researchMode) {
+    if (researchMode || options?.resumePlan) {
       setResearching(true);
+      const controller = new AbortController();
+      researchAbortRef.current = controller;
+      researchQueryRef.current = text;
+      researchPlanRef.current = options?.resumePlan ?? [];
+      const runId = savedResearch?.id ?? crypto.randomUUID();
       const assistantId = crypto.randomUUID();
-      setMessages((m) => [
-        ...m,
-        {
-          id: assistantId,
-          role: 'assistant',
-          content: '',
-          createdAt: Date.now(),
-        },
-      ]);
+      setMessages((m) => [...m, { id: assistantId, role: 'assistant', content: '', createdAt: Date.now() }]);
       try {
         const result = await deepResearch({
           query: text,
-          onStepUpdate: (steps) => setResearchSteps(steps),
-          onChunk: (chunk) => {
-            setMessages((m) =>
-              m.map((msg) =>
-                msg.id === assistantId
-                  ? { ...msg, content: msg.content + chunk }
-                  : msg
-              )
-            );
+          context: memoryContext(),
+          resumePlan: options?.resumePlan,
+          signal: controller.signal,
+          onStepUpdate: (steps) => {
+            setResearchSteps(steps);
+            const snapshot = { id: runId, query: text, plan: researchPlanRef.current, steps, status: 'paused' as const, updatedAt: Date.now() };
+            saveResearchRun(snapshot);
+            setSavedResearch(snapshot);
           },
+          onChunk: (chunk) => setMessages((current) => current.map((message) => message.id === assistantId ? { ...message, content: message.content + chunk } : message)),
           onPlanReady: (plan) => {
+            researchPlanRef.current = plan;
             setPlanForReview(plan);
           },
-          waitForPlanApproval: () => {
-            return new Promise<{ approved: boolean; plan: string[] }>((resolve) => {
-              planResolveRef.current = resolve;
-            });
-          },
+          waitForPlanApproval: () => new Promise<{ approved: boolean; plan: string[] }>((resolve) => { planResolveRef.current = resolve; }),
         });
         if (!result) {
-          setMessages((m) => m.filter((msg) => msg.id !== assistantId));
+          setMessages((current) => current.filter((message) => message.id !== assistantId));
           toast.info('Research cancelled');
           return;
         }
         setResearchResult(result);
         setResearchSteps(result.steps);
-
-        await addMessage(convId!, {
-          role: 'user',
-          content: text,
-          createdAt: userMsg.createdAt,
-        });
-        await addMessage(convId!, {
-          role: 'assistant',
-          content: result.synthesis,
-          model: 'claude-sonnet',
-          provider: 'claude',
-          tokens: Math.ceil(text.length / 4) + Math.ceil(result.synthesis.length / 4),
-          cost: result.totalCost,
-          saved: 0,
-          viaSkill: false,
-          viaCache: false,
-          createdAt: Date.now(),
-        });
+        const artifact = resultToArtifact(result);
+        setResearchArtifact(artifact);
+        clearSavedResearchRun();
+        setSavedResearch(null);
+        await addMessage(convId!, { role: 'user', content: text, createdAt: userMsg.createdAt });
+        await addMessage(convId!, { role: 'assistant', content: result.synthesis, model: 'openrouter-auto', provider: 'openrouter', tokens: Math.ceil((text.length + result.synthesis.length) / 4), cost: result.totalCost, saved: 0, viaSkill: false, viaCache: false, createdAt: Date.now() });
         await touchConversation(convId!);
         refreshConversations();
       } catch (err) {
-        console.error(err);
-        toast.error('Deep research failed');
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          setMessages((current) => current.filter((message) => message.id !== assistantId));
+          setSavedResearch(getSavedResearchRun());
+          toast.info('Research paused and saved locally');
+        } else {
+          console.error(err);
+          toast.error('Deep research failed');
+        }
       } finally {
+        researchAbortRef.current = null;
         setResearching(false);
         setStreaming(false);
       }
@@ -346,7 +360,7 @@ export function AppShell() {
       try {
         const history = messages;
         const result = await compareModels({
-          prompt: text,
+          prompt: promptForModel,
           history,
           modelAId: compareSelection.modelAId,
           modelBId: compareSelection.modelBId,
@@ -406,7 +420,7 @@ export function AppShell() {
     try {
       const history = messages;
       const { content, trace } = await orchestrate({
-        prompt: text,
+        prompt: promptForModel,
         history,
         onChunk: (chunk: string) => {
           setMessages((m) =>
@@ -473,6 +487,29 @@ export function AppShell() {
     }
   }
 
+  function handlePauseResearch() {
+    const snapshot: SavedResearchRun = {
+      id: savedResearch?.id ?? crypto.randomUUID(),
+      query: researchQueryRef.current,
+      plan: researchPlanRef.current,
+      steps: researchSteps,
+      status: 'paused',
+      updatedAt: Date.now(),
+    };
+    saveResearchRun(snapshot);
+    setSavedResearch(snapshot);
+    researchAbortRef.current?.abort();
+    planResolveRef.current?.({ approved: false, plan: [] });
+    planResolveRef.current = null;
+    setPlanForReview(null);
+  }
+
+  function handleResumeResearch() {
+    if (!savedResearch) return;
+    setResearchMode(true);
+    setResearchSteps(savedResearch.steps);
+    void handleSend(savedResearch.query, { resumePlan: savedResearch.plan, skipClarification: true });
+  }
   function handleViewChange(v: 'chat' | 'analytics' | 'settings') {
     setSidebarView(v);
     if (v === 'analytics') {
@@ -677,13 +714,22 @@ export function AppShell() {
             researchSteps={researchSteps}
             researchResult={researchResult}
             researching={researching}
+            researchArtifact={researchArtifact}
+            savedResearch={savedResearch}
+            onPauseResearch={handlePauseResearch}
+            onResumeResearch={handleResumeResearch}
+            clarification={clarification}
+            onClarification={(answer) => { clarificationResolveRef.current?.(answer); }}
             planForReview={planForReview}
             onApprovePlan={(plan) => {
+              researchPlanRef.current = plan;
               setPlanForReview(null);
               planResolveRef.current?.({ approved: true, plan });
               planResolveRef.current = null;
             }}
             onCancelPlan={() => {
+              clearSavedResearchRun();
+              setSavedResearch(null);
               setPlanForReview(null);
               planResolveRef.current?.({ approved: false, plan: [] });
               planResolveRef.current = null;
@@ -719,6 +765,12 @@ function ChatView({
   researchSteps,
   researchResult,
   researching,
+  researchArtifact,
+  savedResearch,
+  onPauseResearch,
+  onResumeResearch,
+  clarification,
+  onClarification,
   planForReview,
   onApprovePlan,
   onCancelPlan,
@@ -739,11 +791,18 @@ function ChatView({
   researchSteps: ResearchStep[];
   researchResult: DeepResearchResult | null;
   researching: boolean;
+  researchArtifact: WorkspaceArtifact | null;
+  savedResearch: SavedResearchRun | null;
+  onPauseResearch: () => void;
+  onResumeResearch: () => void;
+  clarification: string | null;
+  onClarification: (answer: string | null) => void;
   planForReview: string[] | null;
   onApprovePlan: (plan: string[]) => void;
   onCancelPlan: () => void;
 }) {
   const scrollRef = React.useRef<HTMLDivElement>(null);
+  const visibleResearchSteps = researchSteps.length ? researchSteps : (savedResearch?.steps ?? []);
 
   React.useEffect(() => {
     const el = scrollRef.current;
@@ -765,7 +824,7 @@ function ChatView({
             Eureka chooses the best route and keeps cost visible.
           </p>
         </div>
-        <div className="mt-7 w-full max-w-3xl">
+        {savedResearch ? <div className="mt-5 w-full max-w-2xl"><ResearchPanel steps={savedResearch.steps} estimatedTokens={Math.ceil((savedResearch.query.length + savedResearch.steps.length * 500) / 4)} paused onResume={onResumeResearch} /></div> : null}        <div className="mt-7 w-full max-w-3xl">
           <ChatInput
             onSend={onSend}
             disabled={streaming}
@@ -786,7 +845,10 @@ function ChatView({
     <div className="flex flex-1 flex-col min-h-0">
       <div ref={scrollRef} className="flex-1 overflow-y-auto scrollbar-thin">
         <div className="mx-auto max-w-4xl px-4 py-7 md:px-8 md:py-9 space-y-8">
-          {loadingMessages ? (
+          <div className="flex justify-end">
+            <WorkspaceSidecar artifact={researchArtifact} sources={researchResult?.sources ?? []} steps={visibleResearchSteps} />
+          </div>
+          {clarification ? <ClarificationCard question={clarification} onContinue={(answer) => onClarification(answer)} onSkip={() => onClarification('')} /> : null}          {loadingMessages ? (
             <div className="space-y-4">
               <Skeleton className="h-16 w-3/4" />
               <Skeleton className="h-24 w-5/6" />
@@ -804,12 +866,16 @@ function ChatView({
               />
             </div>
           )}
-          {researching && researchSteps.length > 0 && (
+          {(researching || savedResearch) && visibleResearchSteps.length > 0 && (
             <div className="max-w-2xl mx-auto">
               <ResearchPanel
-                steps={researchSteps}
+                steps={visibleResearchSteps}
                 latencyMs={researchResult?.totalLatencyMs}
                 cost={researchResult?.totalCost}
+                estimatedTokens={Math.ceil(((savedResearch?.query.length ?? 0) + visibleResearchSteps.length * 500) / 4)}
+                paused={!researching && Boolean(savedResearch)}
+                onPause={researching ? onPauseResearch : undefined}
+                onResume={!researching && savedResearch ? onResumeResearch : undefined}
               />
             </div>
           )}

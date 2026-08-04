@@ -11,6 +11,7 @@ import { clearCache, getCacheStats } from '@/lib/eureka/cache';
 import { listSkills } from '@/lib/eureka/skills';
 import { ALL_MODELS, PROVIDERS } from '@/lib/eureka/providers';
 import { toast } from 'sonner';
+import { MemorySettings } from '@/components/memory-settings';
 
 export function SettingsView() {
   const [cacheStats, setCacheStats] = React.useState({ entries: 0, totalHits: 0 });
@@ -76,6 +77,8 @@ export function SettingsView() {
           />
         </CardContent>
       </Card>
+
+      <MemorySettings />
 
       {/* Cache management */}
       <Card>
