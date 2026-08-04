@@ -41,7 +41,6 @@ Analytics brings request volume, token usage, provider distribution, latency, sa
 | Area | Capabilities |
 | --- | --- |
 | **AI orchestration** | Request classification, prompt optimization, automatic routing, streaming output, fallback selection, and decision traces |
-| **DeerFlow Agent Tasks** | Long-running plan mode, thread-based execution, live SSE activity, tool events, and agent progress timeline |
 | **Model comparison** | Choose two agents, prevent duplicate selections, run them concurrently, and compare output, tokens, cost, and latency |
 | **Grounded research** | Editable research plan, human approval, OpenRouter web search, real citation annotations, progress states, and structured reports |
 | **Local skills** | Calculator, JSON formatting, Base64, timestamps, unit conversion, and Markdown formatting without an LLM call |
@@ -158,37 +157,11 @@ Open [http://localhost:3000](http://localhost:3000).
 | --- | --- | --- | --- |
 | `OPENROUTER_API_KEY` | No | Server only | Enables live chat and grounded web research |
 | `NEXT_PUBLIC_APP_URL` | Recommended | Public | Identifies the application URL to OpenRouter |
-| `DEERFLOW_API_URL` | No | Server only | Connects Eureka to the private DeerFlow Gateway |
 | `NEXT_PUBLIC_SUPABASE_URL` | No | Public | Enables Supabase persistence |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | No | Public | Browser-safe Supabase anonymous key |
 
 When Supabase is enabled, run the SQL files in `supabase/migrations` in timestamp order. They create the conversation, message, usage, budget, and prompt-template tables used by the application.
 
-## DeerFlow agent engine
-
-DeerFlow is included as a pinned Git submodule in `services/deer-flow`. Eureka remains the product interface; DeerFlow supplies long-running planning, tool execution, skills, memory, sandboxes, and artifacts through its Gateway API.
-
-Initialize the service after cloning:
-
-```bash
-git submodule update --init --recursive
-cd services/deer-flow
-make setup
-make docker-init
-make docker-start
-```
-
-DeerFlow will be available at `http://localhost:2026`. On Windows, use Git Bash for DeerFlow's `make` commands or run its Docker workflow.
-
-Configure Eureka:
-
-```env
-DEERFLOW_API_URL=http://127.0.0.1:2026
-```
-
-Restart Eureka, open the chat composer, and select **Agent Task**. The status badge changes from **Offline** to **Connected** when the Gateway is ready.
-
-The browser never calls DeerFlow directly. Eureka's `/api/deerflow/status` and `/api/deerflow/run` routes keep the backend URL private, create threads, enable plan mode, and proxy the SSE event stream. DeerFlow does not provide API authentication by default, so do not expose port `2026` publicly; keep it on a private Docker network, localhost, VPN, or authenticated reverse proxy.
 ## Security and cost controls
 
 - Model credentials are read only by server routes and never sent to the browser bundle.
@@ -226,7 +199,6 @@ The browser never calls DeerFlow directly. Eureka's `/api/deerflow/status` and `
 app/
   api/chat/                 Live streaming chat endpoint
   api/research/             Grounded research endpoint
-  api/deerflow/             Private DeerFlow health and run proxies
   layout.tsx                Root metadata, fonts, and providers
   page.tsx                  Application entry point
 components/                 Product views and feature components
@@ -236,7 +208,6 @@ lib/db-safe.ts              Cloud/local persistence adapter
 lib/analytics.ts            Usage aggregation and reporting
 lib/eureka/                 Orchestration and AI domain logic
 public/                     Eureka AI brand assets
-services/deer-flow/          Pinned ByteDance DeerFlow submodule
 supabase/migrations/        Database schema migrations
 docs/screenshots/           Repository product screenshots
 ```

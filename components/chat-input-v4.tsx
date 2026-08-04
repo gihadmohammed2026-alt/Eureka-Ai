@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Bot, FileText, Loader2, Microscope, Paperclip, Send, Sparkles, X } from 'lucide-react';
+import { FileText, Loader2, Microscope, Paperclip, Send, Sparkles, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
@@ -19,8 +19,6 @@ interface ChatInputProps {
   onCompareSelectionChange: (value: CompareSelection) => void;
   researchMode?: boolean;
   onToggleResearch?: (value: boolean) => void;
-  agentMode?: boolean;
-  onToggleAgent?: (value: boolean) => void;
 }
 
 interface AttachedFile {
@@ -40,7 +38,7 @@ function formatBytes(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export function ChatInput({ onSend, disabled, streaming, compareMode, onToggleCompare, compareSelection, onCompareSelectionChange, researchMode, onToggleResearch, agentMode, onToggleAgent }: ChatInputProps) {
+export function ChatInput({ onSend, disabled, streaming, compareMode, onToggleCompare, compareSelection, onCompareSelectionChange, researchMode, onToggleResearch }: ChatInputProps) {
   const [value, setValue] = React.useState('');
   const [files, setFiles] = React.useState<AttachedFile[]>([]);
   const [readingFiles, setReadingFiles] = React.useState(false);
@@ -111,14 +109,13 @@ export function ChatInput({ onSend, disabled, streaming, compareMode, onToggleCo
             ))}
           </div>
         )}
-        <Textarea ref={textareaRef} value={value} onChange={(event) => setValue(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); handleSend(); } }} placeholder={agentMode ? 'Describe a long-running task for the DeerFlow agent...' : researchMode ? 'Ask a research question...' : compareMode ? 'Ask two models to answer...' : files.length ? 'Ask something about the attached file...' : 'Ask Eureka anything...'} disabled={disabled} rows={2} className="min-h-[76px] resize-none border-0 bg-transparent px-4 py-3 text-sm shadow-none focus-visible:ring-0 focus-visible:ring-offset-0" />
+        <Textarea ref={textareaRef} value={value} onChange={(event) => setValue(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); handleSend(); } }} placeholder={researchMode ? 'Ask a research question...' : compareMode ? 'Ask two models to answer...' : files.length ? 'Ask something about the attached file...' : 'Ask Eureka anything...'} disabled={disabled} rows={2} className="min-h-[76px] resize-none border-0 bg-transparent px-4 py-3 text-sm shadow-none focus-visible:ring-0 focus-visible:ring-offset-0" />
         <div className="flex flex-wrap items-center gap-1.5 border-t border-border/70 px-2 py-2">
           <input ref={fileInputRef} type="file" multiple accept={ACCEPTED_EXTENSIONS.map((extension) => `.${extension}`).join(',')} onChange={handleFiles} className="sr-only" aria-label="Attach text files" />
           <Button type="button" variant="ghost" size="icon" className="h-8 w-8" title="Attach text files" disabled={disabled || readingFiles} onClick={() => fileInputRef.current?.click()}>{readingFiles ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}</Button>
           <PromptTemplatePicker onPick={setValue} disabled={disabled} />
           <span className="flex h-8 items-center gap-1.5 px-2 text-xs text-muted-foreground" title="Eureka selects the best available model automatically"><Sparkles className="h-3.5 w-3.5 text-primary" /> Auto route</span>
           <div className="ml-auto flex items-center gap-1.5">
-            <Button type="button" variant={agentMode ? 'secondary' : 'ghost'} size="sm" className="h-8 gap-1.5 text-xs" onClick={() => onToggleAgent?.(!agentMode)} disabled={disabled} aria-pressed={agentMode}><Bot className={cn('h-3.5 w-3.5', agentMode && 'text-primary')} /><span className="hidden sm:inline">Agent Task</span></Button>
             <Button type="button" variant={researchMode ? 'secondary' : 'ghost'} size="sm" className="h-8 gap-1.5 text-xs" onClick={() => onToggleResearch?.(!researchMode)} disabled={disabled} aria-pressed={researchMode}><Microscope className={cn('h-3.5 w-3.5', researchMode && 'text-primary')} /><span className="hidden sm:inline">Research</span></Button>
             <CompareModelPicker value={compareSelection} enabled={!!compareMode} disabled={disabled} onChange={onCompareSelectionChange} onEnabledChange={(enabled) => onToggleCompare?.(enabled)} />
             <Button type="button" size="icon" className="h-8 w-8 rounded-md" onClick={handleSend} disabled={disabled || !canSend} title="Send message">{streaming ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}</Button>
