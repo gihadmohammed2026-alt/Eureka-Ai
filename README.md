@@ -122,7 +122,7 @@ Web search -> Sources -> Synthesis -> Editable artifact
 
 ### Requirements
 
-- Node.js 20 LTS recommended
+- Node.js 24 LTS recommended
 - npm
 - OpenRouter API key for live responses
 - Supabase project only when cloud persistence is required
