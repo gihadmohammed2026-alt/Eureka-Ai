@@ -210,6 +210,7 @@ lib/eureka/          AI orchestration and workspace domain logic
 lib/db-safe.ts       Supabase/browser persistence adapter
 public/brand/        Reeka AI logo assets
 docs/screenshots/    Product screenshots
+docs/HANDOFF.md      Onboarding prompt for new contributors / AI IDEs
 supabase/migrations/ Optional cloud persistence schema
 ```
 

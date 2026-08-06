@@ -6,6 +6,7 @@ import type { ChatMessage } from '@/lib/eureka/types';
 import { PROVIDERS } from '@/lib/eureka/providers';
 import { Markdown } from '@/components/markdown';
 import { TracePanel } from '@/components/trace-panel';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 
 export function MessageBubble({ message }: { message: ChatMessage }) {
@@ -49,9 +50,9 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
               </div>
             )}
             <div className="mt-2 flex items-center gap-1 text-muted-foreground">
-              <button type="button" onClick={copyMessage} className="rounded p-1.5 transition-colors hover:bg-muted hover:text-foreground" title="Copy response">{copied ? <Check className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}</button>
-              <button type="button" className="rounded p-1.5 transition-colors hover:bg-muted hover:text-foreground" title="Helpful"><ThumbsUp className="h-3.5 w-3.5" /></button>
-              <button type="button" className="rounded p-1.5 transition-colors hover:bg-muted hover:text-foreground" title="Not helpful"><ThumbsDown className="h-3.5 w-3.5" /></button>
+              <Tooltip><TooltipTrigger asChild><button type="button" onClick={copyMessage} className="rounded p-1.5 transition-colors hover:bg-muted hover:text-foreground" aria-label="Copy response">{copied ? <Check className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}</button></TooltipTrigger><TooltipContent>Copy response</TooltipContent></Tooltip>
+              <Tooltip><TooltipTrigger asChild><button type="button" className="rounded p-1.5 transition-colors hover:bg-muted hover:text-foreground" aria-label="Helpful"><ThumbsUp className="h-3.5 w-3.5" /></button></TooltipTrigger><TooltipContent>Helpful</TooltipContent></Tooltip>
+              <Tooltip><TooltipTrigger asChild><button type="button" className="rounded p-1.5 transition-colors hover:bg-muted hover:text-foreground" aria-label="Not helpful"><ThumbsDown className="h-3.5 w-3.5" /></button></TooltipTrigger><TooltipContent>Not helpful</TooltipContent></Tooltip>
               {message.trace && <button type="button" onClick={() => setShowTrace((value) => !value)} className="ml-1 flex items-center gap-1 rounded px-2 py-1 text-[11px] transition-colors hover:bg-muted hover:text-foreground"><Route className="h-3 w-3" />{showTrace ? 'Hide route' : 'View route'}</button>}
             </div>
             {showTrace && message.trace && <div className="mt-3"><TracePanel trace={message.trace} /></div>}

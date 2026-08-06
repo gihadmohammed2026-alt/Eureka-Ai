@@ -27,6 +27,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import type { DbConversation } from '@/lib/db-safe';
 
@@ -137,20 +138,36 @@ export function Sidebar({
   if (collapsed && !mobileOpen) {
     return (
       <div className="hidden md:flex w-14 shrink-0 flex-col items-center gap-2 border-r border-white/10 bg-sidebar py-3 text-sidebar-foreground">
-        <Button variant="ghost" size="icon" onClick={onToggleCollapse} className="h-9 w-9">
-          <PanelLeft className="h-4 w-4" />
-        </Button>
-        <Button variant="ghost" size="icon" onClick={onNew} className="h-9 w-9">
-          <Plus className="h-4 w-4" />
-        </Button>
-        <Button
-          variant={view === 'analytics' ? 'secondary' : 'ghost'}
-          size="icon"
-          onClick={() => onViewChange('analytics')}
-          className="h-9 w-9"
-        >
-          <BarChart3 className="h-4 w-4" />
-        </Button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button variant="ghost" size="icon" onClick={onToggleCollapse} className="h-9 w-9" aria-label="Expand sidebar">
+              <PanelLeft className="h-4 w-4" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="right">Expand sidebar</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button variant="ghost" size="icon" onClick={onNew} className="h-9 w-9" aria-label="New chat">
+              <Plus className="h-4 w-4" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="right">New chat</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant={view === 'analytics' ? 'secondary' : 'ghost'}
+              size="icon"
+              onClick={() => onViewChange('analytics')}
+              className="h-9 w-9"
+              aria-label="Analytics"
+            >
+              <BarChart3 className="h-4 w-4" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="right">Analytics</TooltipContent>
+        </Tooltip>
       </div>
     );
   }
@@ -172,12 +189,22 @@ export function Sidebar({
         {/* Brand */}
         <div className="flex h-14 items-center gap-3 border-b border-white/10 px-4">
           <div className="flex min-w-0 flex-1 items-center gap-2.5"><img src="/brand/reeka-logo.png" alt="Reeka AI" className="h-8 w-8 shrink-0 rounded-md object-contain" /><span className="truncate text-sm font-semibold text-white">Reeka AI</span></div>
-          <Button variant="ghost" size="icon" className="hidden h-8 w-8 text-white/70 hover:bg-white/10 hover:text-white md:flex" onClick={onToggleCollapse}>
-            <PanelLeftClose className="h-4 w-4" />
-          </Button>
-          <Button variant="ghost" size="icon" className="h-8 w-8 text-white/70 hover:bg-white/10 hover:text-white md:hidden" onClick={onMobileClose}>
-            <X className="h-4 w-4" />
-          </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon" className="hidden h-8 w-8 text-white/70 hover:bg-white/10 hover:text-white md:flex" onClick={onToggleCollapse} aria-label="Collapse sidebar">
+                <PanelLeftClose className="h-4 w-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Collapse sidebar</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-8 w-8 text-white/70 hover:bg-white/10 hover:text-white md:hidden" onClick={onMobileClose} aria-label="Close sidebar">
+                <X className="h-4 w-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Close sidebar</TooltipContent>
+          </Tooltip>
         </div>
 
         {/* New chat */}
@@ -403,14 +430,20 @@ function ConversationItem({
         <Folder className="h-2.5 w-2.5 shrink-0 opacity-40" />
       )}
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button
-            onClick={(e) => e.stopPropagation()}
-            className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-foreground"
-          >
-            <FolderInput className="h-3 w-3" />
-          </button>
-        </DropdownMenuTrigger>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <DropdownMenuTrigger asChild>
+              <button
+                onClick={(e) => e.stopPropagation()}
+                className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-foreground"
+                aria-label="Move to folder"
+              >
+                <FolderInput className="h-3 w-3" />
+              </button>
+            </DropdownMenuTrigger>
+          </TooltipTrigger>
+          <TooltipContent>Move to folder</TooltipContent>
+        </Tooltip>
         <DropdownMenuContent align="end" className="w-48">
           <DropdownMenuItem
             onClick={(e) => { e.stopPropagation(); onSetFolder(c.id, null); }}
@@ -438,9 +471,14 @@ function ConversationItem({
                 onKeyDown={(e) => e.key === 'Enter' && handleNewFolder()}
                 autoFocus
               />
-              <Button size="icon" className="h-7 w-7" onClick={handleNewFolder}>
-                <FolderPlus className="h-3 w-3" />
-              </Button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button size="icon" className="h-7 w-7" onClick={handleNewFolder} aria-label="Create folder">
+                    <FolderPlus className="h-3 w-3" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Create folder</TooltipContent>
+              </Tooltip>
             </div>
           ) : (
             <DropdownMenuItem
@@ -453,27 +491,39 @@ function ConversationItem({
           )}
         </DropdownMenuContent>
       </DropdownMenu>
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
-          onTogglePin(c.id, !c.pinned);
-        }}
-        className={cn(
-          'opacity-0 group-hover:opacity-100 transition-opacity',
-          c.pinned && 'opacity-100 text-primary'
-        )}
-      >
-        <Pin className="h-3 w-3" />
-      </button>
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
-          onDelete(c.id);
-        }}
-        className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
-      >
-        <Trash2 className="h-3 w-3" />
-      </button>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onTogglePin(c.id, !c.pinned);
+            }}
+            className={cn(
+              'opacity-0 group-hover:opacity-100 transition-opacity',
+              c.pinned && 'opacity-100 text-primary'
+            )}
+            aria-label={c.pinned ? 'Unpin conversation' : 'Pin conversation'}
+          >
+            <Pin className="h-3 w-3" />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent>{c.pinned ? 'Unpin conversation' : 'Pin conversation'}</TooltipContent>
+      </Tooltip>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete(c.id);
+            }}
+            className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
+            aria-label="Delete conversation"
+          >
+            <Trash2 className="h-3 w-3" />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent>Delete conversation</TooltipContent>
+      </Tooltip>
     </div>
   );
 }
