@@ -5,6 +5,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'),
   title: 'Reeka AI â€” Intelligent AI Gateway & Orchestrator',
   icons: { icon: '/brand/reeka-logo.png', apple: '/brand/reeka-logo.png' },
   description:
