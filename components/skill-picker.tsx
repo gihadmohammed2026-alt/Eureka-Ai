@@ -10,6 +10,7 @@ import { Switch } from '@/components/ui/switch';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { listCustomSkills, saveCustomSkill, deleteCustomSkill, setCustomSkillEnabled, type CustomSkill } from '@/lib/eureka/workspace';
 
 export function SkillPicker({ disabled }: { disabled?: boolean }) {
@@ -79,9 +80,14 @@ export function SkillPicker({ disabled }: { disabled?: boolean }) {
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5">
                       <Switch checked={skill.enabled} onCheckedChange={(value) => handleToggle(skill.id, value)} />
-                      <button type="button" onClick={() => handleDelete(skill.id)} className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-destructive" title={`Delete ${skill.name}`}>
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button type="button" onClick={() => handleDelete(skill.id)} className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-destructive" aria-label={`Delete ${skill.name}`}>
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent>Delete {skill.name}</TooltipContent>
+                      </Tooltip>
                     </div>
                   </div>
                 </div>

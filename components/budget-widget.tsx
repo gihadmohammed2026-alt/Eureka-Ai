@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Progress } from '@/components/ui/progress';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { getAppSettings, updateAppSettings, getTotalSpent, type DbAppSettings } from '@/lib/db-safe';
@@ -106,18 +107,29 @@ export function BudgetWidget({ refreshKey }: BudgetWidgetProps) {
                 onKeyDown={(e) => e.key === 'Enter' && save()}
                 disabled={saving}
               />
-              <Button size="icon" className="h-8 w-8" onClick={save} disabled={saving}>
-                <Check className="h-3.5 w-3.5" />
-              </Button>
-              <Button
-                size="icon"
-                variant="ghost"
-                className="h-8 w-8"
-                onClick={() => { setEditing(false); setDraft(String(limit)); }}
-                disabled={saving}
-              >
-                <X className="h-3.5 w-3.5" />
-              </Button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button size="icon" className="h-8 w-8" onClick={save} disabled={saving} aria-label="Save budget limit">
+                    <Check className="h-3.5 w-3.5" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Save</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="h-8 w-8"
+                    onClick={() => { setEditing(false); setDraft(String(limit)); }}
+                    disabled={saving}
+                    aria-label="Cancel"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Cancel</TooltipContent>
+              </Tooltip>
             </div>
           ) : (
             <Button variant="outline" size="sm" className="h-8 gap-1.5" onClick={() => setEditing(true)}>

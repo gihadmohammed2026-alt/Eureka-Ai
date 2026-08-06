@@ -5,6 +5,7 @@ import { Check, X, Pencil, Plus, Trash2, ListChecks } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 
 interface PlanReviewProps {
@@ -64,12 +65,18 @@ export function PlanReview({ plan, onApprove, onCancel }: PlanReviewProps) {
                   className="text-xs min-h-[40px] resize-none"
                   autoFocus={i === 0}
                 />
-                <button
-                  onClick={() => deleteItem(i)}
-                  className="text-muted-foreground hover:text-destructive shrink-0 mt-1.5"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      onClick={() => deleteItem(i)}
+                      className="text-muted-foreground hover:text-destructive shrink-0 mt-1.5"
+                      aria-label="Delete sub-question"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent>Delete sub-question</TooltipContent>
+                </Tooltip>
               </>
             ) : (
               <p className="text-xs text-muted-foreground pt-1 leading-relaxed">{item}</p>

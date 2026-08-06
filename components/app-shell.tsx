@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Sidebar } from '@/components/sidebar';
 import { ChatInput } from '@/components/chat-input-v4';
@@ -597,22 +598,34 @@ export function AppShell() {
         <div className="flex flex-1 flex-col min-w-0">
         <header className="flex h-14 items-center justify-between border-b border-border px-3 md:px-4 shrink-0">
           <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-9 w-9 md:hidden"
-              onClick={() => setMobileSidebarOpen(true)}
-            >
-              <Menu className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-9 w-9 hidden md:flex"
-              onClick={() => setCollapsed((c) => !c)}
-            >
-              <PanelLeft className="h-4 w-4" />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-9 w-9 md:hidden"
+                  onClick={() => setMobileSidebarOpen(true)}
+                  aria-label="Open sidebar"
+                >
+                  <Menu className="h-4 w-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Open sidebar</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-9 w-9 hidden md:flex"
+                  onClick={() => setCollapsed((c) => !c)}
+                  aria-label="Toggle sidebar"
+                >
+                  <PanelLeft className="h-4 w-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Toggle sidebar</TooltipContent>
+            </Tooltip>
             <div className="flex items-center gap-2">
               <span className="max-w-[45vw] truncate text-sm font-semibold">
                 {view === 'analytics'
@@ -640,24 +653,46 @@ export function AppShell() {
                 <span className="hidden sm:inline">Back to chat</span>
               </Button>
             )}
-            <Button
-              variant={view === 'analytics' ? 'secondary' : 'ghost'}
-              size="icon"
-              className="h-9 w-9"
-              onClick={() => handleViewChange('analytics')}
-              disabled={view === 'chat' && !activeId}
-              title={view === 'chat' ? 'Conversation analytics' : 'Analytics'}
-            >
-              <BarChart3 className="h-4 w-4" />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant={view === 'analytics' ? 'secondary' : 'ghost'}
+                  size="icon"
+                  className="h-9 w-9"
+                  onClick={() => handleViewChange('analytics')}
+                  disabled={view === 'chat' && !activeId}
+                  aria-label={view === 'chat' ? 'Conversation analytics' : 'Analytics'}
+                >
+                  <BarChart3 className="h-4 w-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{view === 'chat' ? 'Conversation analytics' : 'Analytics'}</TooltipContent>
+            </Tooltip>
             {view === 'chat' && (
               <>
-                <Button variant={activeConversation?.pinned ? 'secondary' : 'ghost'} size="icon" className="hidden h-9 w-9 sm:inline-flex" title={activeConversation?.pinned ? 'Remove from favorites' : 'Add to favorites'} disabled={!activeConversation} onClick={handleFavoriteActive}>
-                  <Star className={`h-4 w-4 ${activeConversation?.pinned ? 'fill-primary text-primary' : ''}`} />
-                </Button>
-                <Button variant="ghost" size="icon" className="hidden h-9 w-9 sm:inline-flex" title="Share conversation" disabled={!activeConversation} onClick={handleShareActive}><Share2 className="h-4 w-4" /></Button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button variant={activeConversation?.pinned ? 'secondary' : 'ghost'} size="icon" className="hidden h-9 w-9 sm:inline-flex" aria-label={activeConversation?.pinned ? 'Remove from favorites' : 'Add to favorites'} disabled={!activeConversation} onClick={handleFavoriteActive}>
+                      <Star className={`h-4 w-4 ${activeConversation?.pinned ? 'fill-primary text-primary' : ''}`} />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>{activeConversation?.pinned ? 'Remove from favorites' : 'Add to favorites'}</TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button variant="ghost" size="icon" className="hidden h-9 w-9 sm:inline-flex" aria-label="Share conversation" disabled={!activeConversation} onClick={handleShareActive}><Share2 className="h-4 w-4" /></Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Share conversation</TooltipContent>
+                </Tooltip>
                 <DropdownMenu>
-                  <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-9 w-9" title="More options"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="More options"><MoreHorizontal className="h-4 w-4" /></Button>
+                      </DropdownMenuTrigger>
+                    </TooltipTrigger>
+                    <TooltipContent>More options</TooltipContent>
+                  </Tooltip>
                   <DropdownMenuContent align="end" className="w-52">
                     <DropdownMenuItem onClick={handleNew}><Plus className="mr-2 h-4 w-4" />New conversation</DropdownMenuItem>
                     <DropdownMenuSeparator />
