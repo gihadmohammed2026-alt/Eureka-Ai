@@ -115,6 +115,15 @@ export function Markdown({ content }: { content: string }) {
         if (block.type === 'hr') {
           return <hr key={i} className="my-4 border-border" />;
         }
+        if (block.type === 'image') {
+          const filename = `${(block.content || 'reeka-image').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 60) || 'reeka-image'}.png`;
+          return (
+            <div key={i} className="my-3">
+              <img src={block.url} alt={block.content || 'Generated image'} className="max-w-full rounded-lg border border-border" />
+              <a href={block.url} download={filename} className="mt-1.5 inline-block text-xs text-primary underline underline-offset-2">Download PNG</a>
+            </div>
+          );
+        }
         if (block.type === 'table') {
           return (
             <div key={i} className="overflow-x-auto my-3">
@@ -150,7 +159,7 @@ export function Markdown({ content }: { content: string }) {
 }
 
 interface Block {
-  type: 'code' | 'heading' | 'list' | 'blockquote' | 'hr' | 'table' | 'paragraph';
+  type: 'code' | 'heading' | 'list' | 'blockquote' | 'hr' | 'table' | 'paragraph' | 'image';
   content: string;
   language?: string;
   level?: number;
@@ -158,6 +167,7 @@ interface Block {
   items?: string[];
   headers?: string[];
   rows?: string[][];
+  url?: string;
 }
 
 function parseBlocks(md: string): Block[] {
@@ -189,6 +199,13 @@ function parseBlocks(md: string): Block[] {
     // Horizontal rule
     if (/^(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) {
       blocks.push({ type: 'hr', content: '' });
+      i++;
+      continue;
+    }
+    // Image
+    const imageMatch = line.trim().match(/^!\[([^\]]*)\]\((\S+)\)$/);
+    if (imageMatch) {
+      blocks.push({ type: 'image', content: imageMatch[1], url: imageMatch[2] });
       i++;
       continue;
     }

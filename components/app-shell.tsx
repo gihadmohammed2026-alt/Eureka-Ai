@@ -18,6 +18,7 @@ import { SettingsView } from '@/components/settings-view';
 import { toast } from 'sonner';
 import type { ChatMessage } from '@/lib/eureka/types';
 import { orchestrate } from '@/lib/eureka/orchestrator';
+import { generateImage } from '@/lib/eureka/image';
 import {
   createConversation,
   listConversations,
@@ -78,6 +79,7 @@ export function AppShell() {
   const [comparison, setComparison] = React.useState<ComparisonResult | null>(null);
   const [comparing, setComparing] = React.useState(false);
   const [researchMode, setResearchMode] = React.useState(false);
+  const [imageMode, setImageMode] = React.useState(false);
   const [researchSteps, setResearchSteps] = React.useState<ResearchStep[]>([]);
   const [researchResult, setResearchResult] = React.useState<DeepResearchResult | null>(null);
   const [researching, setResearching] = React.useState(false);
@@ -295,6 +297,28 @@ export function AppShell() {
     setComparison(null);
     setResearchSteps([]);
     setResearchResult(null);
+
+    if (imageMode) {
+      const assistantId = crypto.randomUUID();
+      setMessages((m) => [...m, { id: assistantId, role: 'assistant', content: '', createdAt: Date.now() }]);
+      try {
+        const result = await generateImage(text);
+        const content = result.images.map((src) => `![${text.slice(0, 80)}](${src})`).join('\n\n');
+        setMessages((m) => m.map((msg) => (msg.id === assistantId ? { ...msg, content } : msg)));
+        await addMessage(convId!, { role: 'user', content: text, createdAt: userMsg.createdAt });
+        await addMessage(convId!, { role: 'assistant', content, model: result.model, provider: 'openrouter', tokens: 0, cost: result.cost, saved: 0, viaSkill: false, viaCache: false, createdAt: Date.now() });
+        await touchConversation(convId!);
+        refreshConversations();
+      } catch (err) {
+        console.error(err);
+        const message = err instanceof Error ? err.message : 'Unknown error';
+        setMessages((m) => m.map((msg) => (msg.id === assistantId ? { ...msg, content: `Reeka could not generate the image: ${message}` } : msg)));
+        toast.error('Image generation failed');
+      } finally {
+        setStreaming(false);
+      }
+      return;
+    }
 
     if (researchMode || options?.resumePlan) {
       setResearching(true);
@@ -722,6 +746,8 @@ export function AppShell() {
             comparing={comparing}
             researchMode={researchMode}
             onToggleResearch={setResearchMode}
+            imageMode={imageMode}
+            onToggleImage={setImageMode}
             researchSteps={researchSteps}
             researchResult={researchResult}
             researching={researching}
@@ -774,6 +800,8 @@ function ChatView({
   comparing,
   researchMode,
   onToggleResearch,
+  imageMode,
+  onToggleImage,
   researchSteps,
   researchResult,
   researching,
@@ -801,6 +829,8 @@ function ChatView({
   comparing: boolean;
   researchMode: boolean;
   onToggleResearch: (v: boolean) => void;
+  imageMode: boolean;
+  onToggleImage: (v: boolean) => void;
   researchSteps: ResearchStep[];
   researchResult: DeepResearchResult | null;
   researching: boolean;
@@ -849,6 +879,8 @@ function ChatView({
             onCompareSelectionChange={onCompareSelectionChange}
             researchMode={researchMode}
             onToggleResearch={onToggleResearch}
+            imageMode={imageMode}
+            onToggleImage={onToggleImage}
           />
         </div>
       </div>
@@ -862,8 +894,8 @@ function ChatView({
           <div className="sticky top-0 z-20 -mx-4 flex items-center justify-between gap-3 border-b border-border/70 bg-background/95 px-4 py-2 backdrop-blur md:-mx-8 md:px-8">
             <div className="flex min-w-0 items-center gap-2">
               <span className={`h-2 w-2 shrink-0 rounded-full ${researching || comparing || streaming ? 'bg-primary animate-pulse' : 'bg-emerald-500'}`} />
-              <span className="truncate text-xs font-medium">{researchMode ? 'Research workspace' : compareMode ? 'Model comparison' : 'Chat workspace'}</span>
-              <span className="hidden text-[11px] text-muted-foreground sm:inline">{researchMode ? 'Plan, verify, and synthesize' : compareMode ? 'Two independent model responses' : 'Automatic model routing'}</span>
+              <span className="truncate text-xs font-medium">{researchMode ? 'Research workspace' : compareMode ? 'Model comparison' : imageMode ? 'Image generation' : 'Chat workspace'}</span>
+              <span className="hidden text-[11px] text-muted-foreground sm:inline">{researchMode ? 'Plan, verify, and synthesize' : compareMode ? 'Two independent model responses' : imageMode ? 'Creates a PNG with Gemini 2.5 Flash Image' : 'Automatic model routing'}</span>
             </div>
             <WorkspaceSidecar artifact={researchArtifact} sources={researchResult?.sources ?? []} steps={visibleResearchSteps} onRetry={researchResult ? onRetryResearch : undefined} onRunResearch={(prompt) => onSend(prompt, { resumePlan: [`Research current evidence for: ${prompt}`, 'Compare credible sources and identify disagreements.', 'Produce a cited report with limitations and recommendations.'], skipClarification: true })} />
           </div>
@@ -932,6 +964,8 @@ function ChatView({
             onCompareSelectionChange={onCompareSelectionChange}
             researchMode={researchMode}
             onToggleResearch={onToggleResearch}
+            imageMode={imageMode}
+            onToggleImage={onToggleImage}
           />
         </div>
       </div>

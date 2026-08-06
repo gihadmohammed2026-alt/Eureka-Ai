@@ -1,0 +1,68 @@
+import { z } from 'zod';
+
+export const runtime = 'nodejs';
+
+const requestSchema = z.object({
+  prompt: z.string().min(1).max(4_000),
+});
+
+const IMAGE_MODEL = 'google/gemini-2.5-flash-image';
+
+export async function POST(request: Request) {
+  const apiKey = process.env.OPENROUTER_API_KEY;
+  if (!apiKey) {
+    return Response.json({ error: 'OpenRouter is not configured' }, { status: 503 });
+  }
+
+  const parsed = requestSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
+    return Response.json({ error: 'Invalid image request' }, { status: 400 });
+  }
+
+  let upstream: Response;
+  try {
+    upstream = await fetch('https://openrouter.ai/api/v1/images', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'HTTP-Referer': process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000',
+        'X-OpenRouter-Title': 'Reeka AI',
+      },
+      body: JSON.stringify({
+        model: IMAGE_MODEL,
+        prompt: parsed.data.prompt,
+        n: 1,
+        output_format: 'png',
+      }),
+    });
+  } catch {
+    return Response.json(
+      { error: 'Unable to connect to OpenRouter. Check your network and try again.' },
+      { status: 502 }
+    );
+  }
+
+  if (!upstream.ok) {
+    const details = await upstream.json().catch(() => null) as { error?: { message?: string } } | null;
+    return Response.json(
+      { error: details?.error?.message ?? `Image generation failed (${upstream.status})` },
+      { status: upstream.status || 502 }
+    );
+  }
+
+  const body = await upstream.json().catch(() => null) as {
+    data?: Array<{ b64_json?: string; media_type?: string }>;
+    usage?: { cost?: number };
+  } | null;
+
+  const images = (body?.data ?? [])
+    .filter((item): item is { b64_json: string; media_type?: string } => Boolean(item.b64_json))
+    .map((item) => `data:${item.media_type ?? 'image/png'};base64,${item.b64_json}`);
+
+  if (!images.length) {
+    return Response.json({ error: 'OpenRouter returned no image' }, { status: 502 });
+  }
+
+  return Response.json({ images, cost: body?.usage?.cost ?? 0, model: IMAGE_MODEL });
+}

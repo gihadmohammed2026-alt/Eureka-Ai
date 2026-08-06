@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { FileText, GitCompare, Loader2, MessageSquare, Microscope, Paperclip, Send, Sparkles, X } from 'lucide-react';
+import { FileText, GitCompare, Image as ImageIcon, Loader2, MessageSquare, Microscope, Paperclip, Send, Sparkles, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
@@ -9,22 +9,22 @@ import { cn } from '@/lib/utils';
 import { PromptTemplatePicker } from '@/components/prompt-template-picker';
 import { SkillPicker } from '@/components/skill-picker';
 import { CompareModelPicker, type CompareSelection } from '@/components/compare-model-picker';
-import { ACCEPTED_TEXT_EXTENSIONS, buildFileContext, validateLocalFile, type LocalAttachment } from '@/lib/eureka/file-context';
+import { buildFileContext, validateLocalFile, type LocalAttachment } from '@/lib/eureka/file-context';
 
-interface ChatInputProps { onSend: (text: string) => void; disabled?: boolean; streaming?: boolean; compareMode?: boolean; onToggleCompare?: (value: boolean) => void; compareSelection: CompareSelection; onCompareSelectionChange: (value: CompareSelection) => void; researchMode?: boolean; onToggleResearch?: (value: boolean) => void; }
-type ComposerMode = 'chat' | 'research' | 'compare';
+interface ChatInputProps { onSend: (text: string) => void; disabled?: boolean; streaming?: boolean; compareMode?: boolean; onToggleCompare?: (value: boolean) => void; compareSelection: CompareSelection; onCompareSelectionChange: (value: CompareSelection) => void; researchMode?: boolean; onToggleResearch?: (value: boolean) => void; imageMode?: boolean; onToggleImage?: (value: boolean) => void; }
+type ComposerMode = 'chat' | 'research' | 'compare' | 'image';
 const STARTERS = ['Summarize a complex topic', 'Review a product strategy', 'Write and improve code'];
 function formatBytes(bytes: number) { if (bytes < 1024) return `${bytes} B`; if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`; return `${(bytes / (1024 * 1024)).toFixed(1)} MB`; }
 
-export function ChatInput({ onSend, disabled, streaming, compareMode, onToggleCompare, compareSelection, onCompareSelectionChange, researchMode, onToggleResearch }: ChatInputProps) {
+export function ChatInput({ onSend, disabled, streaming, compareMode, onToggleCompare, compareSelection, onCompareSelectionChange, researchMode, onToggleResearch, imageMode, onToggleImage }: ChatInputProps) {
   const [value, setValue] = React.useState('');
   const [files, setFiles] = React.useState<LocalAttachment[]>([]);
   const [readingFiles, setReadingFiles] = React.useState(false);
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
-  const mode: ComposerMode = researchMode ? 'research' : compareMode ? 'compare' : 'chat';
+  const mode: ComposerMode = imageMode ? 'image' : researchMode ? 'research' : compareMode ? 'compare' : 'chat';
 
-  const selectMode = (next: ComposerMode) => { onToggleResearch?.(next === 'research'); onToggleCompare?.(next === 'compare'); };
+  const selectMode = (next: ComposerMode) => { onToggleResearch?.(next === 'research'); onToggleCompare?.(next === 'compare'); onToggleImage?.(next === 'image'); };
   const handleSend = () => {
     const text = value.trim();
     if ((!text && files.length === 0) || disabled || readingFiles) return;
@@ -51,24 +51,25 @@ export function ChatInput({ onSend, disabled, streaming, compareMode, onToggleCo
     {!value && !files.length ? <div className="hidden flex-wrap justify-center gap-2 md:flex">{STARTERS.map((starter) => <button key={starter} type="button" disabled={disabled} onClick={() => setValue(starter)} className="rounded-md border border-border bg-background px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground disabled:opacity-50">{starter}</button>)}</div> : null}
     <div className={cn('overflow-hidden rounded-lg border border-border bg-card shadow-sm transition-colors focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/10', disabled && 'opacity-60')}>
       <div className="flex items-center justify-between gap-3 border-b border-border/70 bg-muted/20 px-3 py-2">
-        <div className="grid grid-cols-3 gap-1 rounded-md border bg-background p-1" aria-label="Workspace mode">
+        <div className="grid grid-cols-4 gap-1 rounded-md border bg-background p-1" aria-label="Workspace mode">
           <ModeButton active={mode === 'chat'} icon={<MessageSquare className="h-3.5 w-3.5" />} label="Chat" onClick={() => selectMode('chat')} disabled={disabled} />
           <ModeButton active={mode === 'research'} icon={<Microscope className="h-3.5 w-3.5" />} label="Research" onClick={() => selectMode('research')} disabled={disabled} />
           <ModeButton active={mode === 'compare'} icon={<GitCompare className="h-3.5 w-3.5" />} label="Compare" onClick={() => selectMode('compare')} disabled={disabled} />
+          <ModeButton active={mode === 'image'} icon={<ImageIcon className="h-3.5 w-3.5" />} label="Image" onClick={() => selectMode('image')} disabled={disabled} />
         </div>
         <span className="hidden items-center gap-1.5 text-[11px] text-muted-foreground sm:flex"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />Reeka Auto</span>
       </div>
       {files.length ? <div className="flex flex-wrap gap-2 border-b border-border/70 px-3 py-2.5">{files.map((file) => <div key={file.id} className="flex min-w-0 max-w-full items-center gap-2 rounded-md border bg-muted/50 px-2.5 py-1.5"><FileText className="h-4 w-4 shrink-0 text-primary" /><div className="min-w-0"><p className="max-w-[180px] truncate text-xs font-medium">{file.name}</p><p className="text-[10px] text-muted-foreground">{formatBytes(file.size)}</p></div><button type="button" onClick={() => setFiles((current) => current.filter((item) => item.id !== file.id))} className="rounded p-0.5 text-muted-foreground hover:bg-background hover:text-foreground" title={`Remove ${file.name}`}><X className="h-3.5 w-3.5" /></button></div>)}</div> : null}
-      <Textarea ref={textareaRef} value={value} onChange={(event) => setValue(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); handleSend(); } }} placeholder={mode === 'research' ? 'Describe the question Reeka should investigate...' : mode === 'compare' ? 'Ask two models the same question...' : files.length ? 'Ask something about the attached file...' : 'Message Reeka AI...'} disabled={disabled} rows={2} className="min-h-[88px] resize-none border-0 bg-transparent px-4 py-3 text-sm shadow-none focus-visible:ring-0 focus-visible:ring-offset-0" />
+      <Textarea ref={textareaRef} value={value} onChange={(event) => setValue(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); handleSend(); } }} placeholder={mode === 'research' ? 'Describe the question Reeka should investigate...' : mode === 'compare' ? 'Ask two models the same question...' : mode === 'image' ? 'Describe the PNG image Reeka should create...' : files.length ? 'Ask something about the attached file...' : 'Message Reeka AI...'} disabled={disabled} rows={2} className="min-h-[88px] resize-none border-0 bg-transparent px-4 py-3 text-sm shadow-none focus-visible:ring-0 focus-visible:ring-offset-0" />
       <div className="flex flex-wrap items-center gap-1.5 border-t border-border/70 px-2 py-2">
-        <input ref={fileInputRef} type="file" multiple accept={ACCEPTED_TEXT_EXTENSIONS.map((extension) => `.${extension}`).join(',')} onChange={handleFiles} className="sr-only" aria-label="Attach text files" />
+        <input ref={fileInputRef} type="file" multiple onChange={handleFiles} className="sr-only" aria-label="Attach files" />
         <Button type="button" variant="ghost" size="icon" className="h-8 w-8" title="Attach files" disabled={disabled || readingFiles} onClick={() => fileInputRef.current?.click()}>{readingFiles ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}</Button>
         <PromptTemplatePicker onPick={setValue} disabled={disabled} /><SkillPicker onPick={setValue} disabled={disabled} />
         <span className="hidden h-8 items-center gap-1.5 px-2 text-xs text-muted-foreground md:flex"><Sparkles className="h-3.5 w-3.5 text-primary" />Auto route</span>
         <div className="ml-auto flex min-w-0 items-center gap-1.5">{compareMode ? <CompareModelPicker value={compareSelection} enabled disabled={disabled} onChange={onCompareSelectionChange} onEnabledChange={(enabled) => { if (!enabled) selectMode('chat'); }} /> : null}<Button type="button" size="icon" className="h-9 w-9 shrink-0 rounded-md" onClick={handleSend} disabled={disabled || !canSend} title="Send message">{streaming ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}</Button></div>
       </div>
     </div>
-    <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground"><span>{files.length ? 'Only relevant file sections will be sent.' : 'Attach validated text or code files up to 2 MB.'}</span>{estimatedTokens ? <span>~{estimatedTokens.toLocaleString()} input tokens</span> : null}<span>Review important information.</span></div>
+    <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground"><span>{files.length ? 'Only relevant file sections will be sent.' : 'Attach any file up to 2 MB.'}</span>{estimatedTokens ? <span>~{estimatedTokens.toLocaleString()} input tokens</span> : null}<span>Review important information.</span></div>
   </div>;
 }
 function ModeButton({ active, icon, label, onClick, disabled }: { active: boolean; icon: React.ReactNode; label: string; onClick: () => void; disabled?: boolean }) { return <button type="button" aria-pressed={active} disabled={disabled} onClick={onClick} className={cn('flex h-7 items-center justify-center gap-1.5 rounded px-2 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50', active && 'bg-primary/10 text-primary shadow-sm ring-1 ring-primary/20')}>{icon}<span>{label}</span></button>; }
