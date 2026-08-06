@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Check, Clock3, Copy, Database, Route, Sparkles, ThumbsDown, ThumbsUp, Wrench } from 'lucide-react';
+import { Blocks, Check, Clock3, Copy, Database, Route, Sparkles, ThumbsDown, ThumbsUp, Wrench } from 'lucide-react';
 import type { ChatMessage } from '@/lib/eureka/types';
 import { PROVIDERS } from '@/lib/eureka/providers';
 import { Markdown } from '@/components/markdown';
@@ -44,6 +44,7 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
                 {message.viaSkill ? <Wrench className="h-3 w-3 text-success" /> : message.viaCache ? <Database className="h-3 w-3 text-info" /> : <Sparkles className="h-3 w-3" style={{ color: provider?.color }} />}
                 <span>{message.viaSkill ? message.model?.replace('skill:', '') : message.viaCache ? 'Semantic cache' : provider?.label}</span>
                 {message.trace && <><span>Â·</span><Clock3 className="h-3 w-3" /><span>{(message.trace.latencyMs / 1000).toFixed(1)}s</span></>}
+                {message.trace?.guidedSkillUsed && <><span>Â·</span><Blocks className="h-3 w-3 text-primary" /><span>{message.trace.guidedSkillUsed}</span></>}
                 {(message.saved ?? 0) > 0 && <><span>Â·</span><span className="text-success">saved ${(message.saved ?? 0).toFixed(4)}</span></>}
               </div>
             )}

@@ -102,6 +102,7 @@ export interface OrchestratorTrace {
   fallbackTriggered: boolean;
   historyCompressed: boolean;
   messagesBeforeCompression: number;
+  guidedSkillUsed?: string;
 }
 
 export interface ChatMessage {

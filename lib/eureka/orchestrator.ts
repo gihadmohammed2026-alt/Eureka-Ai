@@ -9,11 +9,12 @@ import type {
 } from './types';
 import { classifyRequest } from './classifier';
 import { optimizePrompt } from './prompt-optimizer';
-import { checkSkills } from './skills';
+import { checkSkills, matchGuidedSkill } from './skills';
 import { checkCache, storeInCache } from './cache';
 import { routeRequest, estimateBaselineCost } from './router';
 import { compressHistory, buildContextMessages } from './memory';
 import { generateResponse } from './responder-live';
+import { listCustomSkills } from './workspace';
 
 export interface OrchestrateInput {
   prompt: string;
@@ -114,11 +115,19 @@ export async function orchestrate(
   const compressed = compressHistory(history);
   const context = buildContextMessages(compressed.summary, compressed.recentMessages);
 
+  // 5b. Check for a matching custom skill and extend the system instruction
+  // with its guidance (progressive disclosure: the skill's full instructions
+  // only enter the prompt when its description actually matches).
+  const guidedSkill = matchGuidedSkill(prompt, listCustomSkills());
+  const systemInstruction = guidedSkill
+    ? `${optimizedPrompt.systemInstruction}\n\nActive skill — "${guidedSkill.skillName}":\n${guidedSkill.instructions}`
+    : optimizedPrompt.systemInstruction;
+
   // 6. Generate response via the routed model
   const { content, providerUsed, fallbackTriggered } = await generateResponse(
     {
       model: route.model,
-      systemInstruction: optimizedPrompt.systemInstruction,
+      systemInstruction,
       optimizedPrompt: optimizedPrompt.optimized,
       context,
       category: classification.category,
@@ -162,6 +171,7 @@ export async function orchestrate(
     fallbackTriggered,
     historyCompressed: compressed.compressed,
     messagesBeforeCompression: compressed.messagesBeforeCompression,
+    guidedSkillUsed: guidedSkill?.skillName,
   };
 
   return { content, trace };

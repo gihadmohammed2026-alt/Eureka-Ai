@@ -64,7 +64,7 @@ export function ChatInput({ onSend, disabled, streaming, compareMode, onToggleCo
       <div className="flex flex-wrap items-center gap-1.5 border-t border-border/70 px-2 py-2">
         <input ref={fileInputRef} type="file" multiple onChange={handleFiles} className="sr-only" aria-label="Attach files" />
         <Button type="button" variant="ghost" size="icon" className="h-8 w-8" title="Attach files" disabled={disabled || readingFiles} onClick={() => fileInputRef.current?.click()}>{readingFiles ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}</Button>
-        <PromptTemplatePicker onPick={setValue} disabled={disabled} /><SkillPicker onPick={setValue} disabled={disabled} />
+        <PromptTemplatePicker onPick={setValue} disabled={disabled} /><SkillPicker disabled={disabled} />
         <span className="hidden h-8 items-center gap-1.5 px-2 text-xs text-muted-foreground md:flex"><Sparkles className="h-3.5 w-3.5 text-primary" />Auto route</span>
         <div className="ml-auto flex min-w-0 items-center gap-1.5">{compareMode ? <CompareModelPicker value={compareSelection} enabled disabled={disabled} onChange={onCompareSelectionChange} onEnabledChange={(enabled) => { if (!enabled) selectMode('chat'); }} /> : null}<Button type="button" size="icon" className="h-9 w-9 shrink-0 rounded-md" onClick={handleSend} disabled={disabled || !canSend} title="Send message">{streaming ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}</Button></div>
       </div>

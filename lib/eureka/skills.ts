@@ -1,4 +1,5 @@
 import type { SkillResult } from './types';
+import type { CustomSkill } from './workspace';
 
 export interface Skill {
   id: string;
@@ -172,4 +173,45 @@ export function checkSkills(input: string): SkillResult {
 
 export function listSkills(): Skill[] {
   return skills;
+}
+
+export interface GuidedSkillMatch {
+  skillId: string;
+  skillName: string;
+  instructions: string;
+}
+
+const STOPWORDS = new Set([
+  'the', 'and', 'for', 'with', 'that', 'this', 'from', 'into', 'your', 'you',
+  'are', 'was', 'were', 'have', 'has', 'can', 'will', 'about', 'when', 'what',
+  'how', 'a', 'an', 'of', 'to', 'in', 'on', 'is', 'it', 'be', 'as', 'or',
+]);
+
+const ARABIC_RANGE = '؀-ۿ';
+const WORD_PATTERN = new RegExp(`[a-z0-9${ARABIC_RANGE}]{3,}`, 'g');
+
+function meaningfulWords(text: string): string[] {
+  const words = text.toLowerCase().match(WORD_PATTERN) ?? [];
+  return words.filter((word) => !STOPWORDS.has(word));
+}
+
+// Keyword-overlap matcher: a lightweight stand-in for description-based
+// semantic matching (the "progressive disclosure" step in Claude Skills).
+// Requires at least 2 overlapping distinctive words so a skill only
+// activates when the prompt clearly matches what its description covers.
+export function matchGuidedSkill(prompt: string, customSkills: CustomSkill[]): GuidedSkillMatch | null {
+  const promptWords = new Set(meaningfulWords(prompt));
+  let best: { skill: CustomSkill; score: number } | null = null;
+  for (const skill of customSkills) {
+    if (!skill.enabled) continue;
+    const descWords = meaningfulWords(skill.description);
+    if (!descWords.length) continue;
+    const hits = descWords.filter((word) => promptWords.has(word)).length;
+    const score = hits / descWords.length;
+    if (hits >= 2 && score >= 0.4 && (!best || score > best.score)) {
+      best = { skill, score };
+    }
+  }
+  if (!best) return null;
+  return { skillId: best.skill.id, skillName: best.skill.name, instructions: best.skill.instructions };
 }

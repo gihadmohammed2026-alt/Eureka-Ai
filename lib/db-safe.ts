@@ -124,22 +124,43 @@ export async function getTotalSpent(): Promise<number> {
   return read<LocalUsageEvent[]>(KEYS.usage, []).reduce((sum, event) => sum + Number(event.cost), 0);
 }
 
+function defaultTemplates(): DbPromptTemplate[] {
+  const now = new Date('2026-01-01T00:00:00.000Z').toISOString();
+  const seed: Array<[string, string, string, string]> = [
+    ['default-research-brief', 'Research brief', 'Research', 'Research this topic and create an executive brief with current evidence, key findings, risks, limitations, and recommended next steps:\n\n'],
+    ['default-product-comparison', 'Product comparison', 'Strategy', 'Compare these products using capabilities, pricing, implementation effort, risks, and best-fit use cases. End with a recommendation:\n\n'],
+    ['default-code-review', 'Code review', 'Engineering', 'Review the following code. Prioritize correctness bugs, security risks, regressions, performance issues, and missing tests. Include concrete fixes:\n\n'],
+    ['default-data-analysis', 'Data analysis', 'Analysis', 'Analyze the attached data. Explain data quality, important patterns, anomalies, metrics, and actionable conclusions. Use tables where useful.\n\n'],
+    ['default-write-report', 'Professional report', 'Writing', 'Turn the following material into a professional report with an executive summary, findings, analysis, recommendations, and next steps:\n\n'],
+    ['default-summarize', 'Smart summary', 'Productivity', 'Summarize the following content. Separate key points, decisions, supporting evidence, risks, open questions, and action items:\n\n'],
+  ];
+  return seed.map(([id, title, category, body]) => ({ id, title, body, category, created_at: now, updated_at: now }));
+}
+
+function getStoredTemplates(): DbPromptTemplate[] {
+  const stored = read<DbPromptTemplate[] | null>(KEYS.templates, null);
+  if (stored !== null) return stored;
+  const seeded = defaultTemplates();
+  write(KEYS.templates, seeded);
+  return seeded;
+}
+
 export async function listPromptTemplates(): Promise<DbPromptTemplate[]> {
   if (configured()) return remote.listPromptTemplates();
-  return read<DbPromptTemplate[]>(KEYS.templates, []);
+  return getStoredTemplates();
 }
 
 export async function createPromptTemplate(title: string, body: string, category = 'general'): Promise<DbPromptTemplate> {
   if (configured()) return remote.createPromptTemplate(title, body, category);
   const now = new Date().toISOString();
   const template: DbPromptTemplate = { id: crypto.randomUUID(), title, body, category, created_at: now, updated_at: now };
-  write(KEYS.templates, [template, ...read<DbPromptTemplate[]>(KEYS.templates, [])]);
+  write(KEYS.templates, [template, ...getStoredTemplates()]);
   return template;
 }
 
 export async function deletePromptTemplate(id: string): Promise<void> {
   if (configured()) return remote.deletePromptTemplate(id);
-  write(KEYS.templates, read<DbPromptTemplate[]>(KEYS.templates, []).filter((item) => item.id !== id));
+  write(KEYS.templates, getStoredTemplates().filter((item) => item.id !== id));
 }
 
 export async function recordUsageEvent(trace: OrchestratorTrace, conversationId?: string): Promise<void> {

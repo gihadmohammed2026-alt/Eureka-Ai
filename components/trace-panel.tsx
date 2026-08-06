@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import {
+  Blocks,
   Brain,
   Zap,
   Database,
@@ -164,6 +165,20 @@ export function TracePanel({ trace }: TracePanelProps) {
           <div className="text-[11px] text-muted-foreground">
             Answered by <span className="font-medium text-foreground">{trace.skillCheck.skillName}</span> â€”
             saved ~{trace.skillCheck.tokensSaved} tokens by skipping the LLM.
+          </div>
+        )}
+      </StepRow>
+
+      {/* Custom skill */}
+      <StepRow
+        icon={<Blocks className="h-3.5 w-3.5" />}
+        label="Custom skill"
+        active={Boolean(trace.guidedSkillUsed)}
+        detail={trace.guidedSkillUsed ?? 'None applied'}
+      >
+        {trace.guidedSkillUsed && (
+          <div className="text-[11px] text-muted-foreground">
+            Added extra instructions from your custom skill <span className="font-medium text-foreground">{trace.guidedSkillUsed}</span> to the system prompt before routing to the model.
           </div>
         )}
       </StepRow>
