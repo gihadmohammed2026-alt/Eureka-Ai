@@ -39,10 +39,23 @@ const KEYS = {
   templates: 'eureka-local-templates',
 };
 
+let storageOwner: string | null = null;
+
+export function setStorageOwner(email: string): void {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized) throw new Error('A signed-in user is required for chat storage.');
+  storageOwner = encodeURIComponent(normalized);
+}
+
+export function getOwnedStorageKey(key: string): string {
+  if (!storageOwner) throw new Error('Chat storage was accessed before the user session was loaded.');
+  return `${key}:${storageOwner}`;
+}
+
 function read<T>(key: string, fallback: T): T {
   if (typeof window === 'undefined') return fallback;
   try {
-    const value = window.localStorage.getItem(key);
+    const value = window.localStorage.getItem(getOwnedStorageKey(key));
     return value ? JSON.parse(value) as T : fallback;
   } catch {
     return fallback;
@@ -50,7 +63,7 @@ function read<T>(key: string, fallback: T): T {
 }
 
 function write<T>(key: string, value: T) {
-  window.localStorage.setItem(key, JSON.stringify(value));
+  window.localStorage.setItem(getOwnedStorageKey(key), JSON.stringify(value));
 }
 
 function configured() {

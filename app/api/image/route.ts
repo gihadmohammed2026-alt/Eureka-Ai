@@ -45,8 +45,19 @@ export async function POST(request: Request) {
 
   if (!upstream.ok) {
     const details = await upstream.json().catch(() => null) as { error?: { message?: string } } | null;
+    const upstreamMessage = details?.error?.message ?? '';
+    if (upstream.status === 402 || /insufficient credits|never purchased credits/i.test(upstreamMessage)) {
+      return Response.json(
+        {
+          code: 'insufficient_credits',
+          error: 'Image generation requires OpenRouter credits for the account linked to this API key.',
+          creditsUrl: 'https://openrouter.ai/settings/credits',
+        },
+        { status: 402 }
+      );
+    }
     return Response.json(
-      { error: details?.error?.message ?? `Image generation failed (${upstream.status})` },
+      { code: 'provider_error', error: upstreamMessage || `Image generation failed (${upstream.status})` },
       { status: upstream.status || 502 }
     );
   }

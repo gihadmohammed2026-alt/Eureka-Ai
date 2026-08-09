@@ -43,13 +43,13 @@ export function ProviderBreakdown({ events }: ProviderBreakdownProps) {
             Per-Provider Breakdown
           </CardTitle>
           <CardDescription>
-            How much each provider was used â€” requests, tokens, cost, savings, and latency.
+            How much each provider was used - requests, tokens, cost, savings, and latency.
           </CardDescription>
         </CardHeader>
         <CardContent>
           {providers.length === 0 ? (
             <div className="flex h-32 items-center justify-center text-sm text-muted-foreground">
-              No data yet â€” start chatting to see per-provider stats.
+              No data yet - start chatting to see per-provider stats.
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -91,7 +91,7 @@ export function ProviderBreakdown({ events }: ProviderBreakdownProps) {
             Per-Model Breakdown
           </CardTitle>
           <CardDescription>
-            Drill down to each individual model â€” see which ones Reeka picks most.
+            Drill down to each individual model - see which ones Reeka picks most.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -187,7 +187,7 @@ function ProviderRow({
       <TableCell className="text-right font-mono text-sm">{p.tokens.toLocaleString()}</TableCell>
       <TableCell className="text-right font-mono text-sm">${p.cost.toFixed(4)}</TableCell>
       <TableCell className="text-right font-mono text-sm text-success">
-        {p.savings > 0 ? `$${p.savings.toFixed(4)}` : 'â€”'}
+        {p.savings > 0 ? `$${p.savings.toFixed(4)}` : ' - '}
       </TableCell>
       <TableCell className="text-right">
         {p.cacheHits > 0 ? (
@@ -196,7 +196,7 @@ function ProviderRow({
             {p.cacheHits}
           </Badge>
         ) : (
-          <span className="text-muted-foreground/40 text-xs">â€”</span>
+          <span className="text-muted-foreground/40 text-xs"> - </span>
         )}
       </TableCell>
       <TableCell className="text-right">
@@ -206,7 +206,7 @@ function ProviderRow({
             {p.skillHits}
           </Badge>
         ) : (
-          <span className="text-muted-foreground/40 text-xs">â€”</span>
+          <span className="text-muted-foreground/40 text-xs"> - </span>
         )}
       </TableCell>
       <TableCell className="text-right font-mono text-sm">{p.avgLatency}ms</TableCell>
@@ -243,7 +243,7 @@ function ModelRow({ m }: { m: ModelDetail }) {
       <TableCell className="text-right font-mono text-sm">{m.tokens.toLocaleString()}</TableCell>
       <TableCell className="text-right font-mono text-sm">${m.cost.toFixed(4)}</TableCell>
       <TableCell className="text-right font-mono text-sm text-success">
-        {m.savings > 0 ? `$${m.savings.toFixed(4)}` : 'â€”'}
+        {m.savings > 0 ? `$${m.savings.toFixed(4)}` : ' - '}
       </TableCell>
       <TableCell className="text-right font-mono text-sm">{m.avgLatency}ms</TableCell>
     </TableRow>

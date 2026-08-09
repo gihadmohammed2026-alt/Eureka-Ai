@@ -34,6 +34,9 @@ yarn-error.log*
 # Claude Code local session config
 /.claude/
 
+# local user accounts (email/password hashes) - never commit real user data
+/data/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

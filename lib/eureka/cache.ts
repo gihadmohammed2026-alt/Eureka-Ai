@@ -1,4 +1,5 @@
 import type { CacheResult } from './types';
+import { getOwnedStorageKey } from '../db-safe';
 
 // Simple in-memory semantic-ish cache using normalized token shingles + Jaccard similarity.
 // In production this would use Redis + a vector database; here we keep it client-side
@@ -20,7 +21,7 @@ interface CacheEntry {
 function loadCache(): CacheEntry[] {
   if (typeof window === 'undefined') return [];
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(getOwnedStorageKey(STORAGE_KEY));
     return raw ? (JSON.parse(raw) as CacheEntry[]) : [];
   } catch {
     return [];
@@ -30,7 +31,7 @@ function loadCache(): CacheEntry[] {
 function saveCache(cache: CacheEntry[]): void {
   if (typeof window === 'undefined') return;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(cache.slice(0, 200)));
+    localStorage.setItem(getOwnedStorageKey(STORAGE_KEY), JSON.stringify(cache.slice(0, 200)));
   } catch {
     // storage full — ignore
   }
@@ -119,7 +120,7 @@ export function storeInCache(
 
 export function clearCache(): void {
   if (typeof window === 'undefined') return;
-  localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(getOwnedStorageKey(STORAGE_KEY));
 }
 
 export function getCacheStats(): { entries: number; totalHits: number } {

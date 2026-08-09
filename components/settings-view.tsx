@@ -105,7 +105,7 @@ export function SettingsView() {
             Semantic Cache
           </CardTitle>
           <CardDescription>
-            {cacheStats.entries} cached answers Â· {cacheStats.totalHits} total hits
+            {cacheStats.entries} cached answers | {cacheStats.totalHits} total hits
           </CardDescription>
         </CardHeader>
         <CardContent>

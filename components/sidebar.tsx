@@ -504,7 +504,7 @@ function ConversationItem({
               className="text-xs"
             >
               <FolderPlus className="h-3 w-3 mr-1.5" />
-              New folderâ€¦
+              New folder...
             </DropdownMenuItem>
           )}
         </DropdownMenuContent>

@@ -46,14 +46,14 @@ function ViaBadge({ message }: { message: ChatMessage }) {
       </span>
       {message.trace && (
         <>
-          <span className="text-muted-foreground/40">Â·</span>
+          <span className="text-muted-foreground/40">|</span>
           <span className="text-[11px] text-muted-foreground flex items-center gap-0.5">
             <Clock className="h-2.5 w-2.5" />
             {message.trace.latencyMs}ms
           </span>
           {(message.saved ?? 0) > 0 && (
             <>
-              <span className="text-muted-foreground/40">Â·</span>
+              <span className="text-muted-foreground/40">|</span>
               <span className="text-[11px] text-success">
                 saved ${(message.saved ?? 0).toFixed(4)}
               </span>

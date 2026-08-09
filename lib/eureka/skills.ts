@@ -19,12 +19,13 @@ const skills: Skill[] = [
     name: 'Calculator',
     description: 'Evaluates arithmetic expressions',
     match: (input) => {
-      const expr = input.replace(/[^0-9+\-*/().\s%^]/g, '').trim();
+      if (input.includes('--- File:') || input.length > 200) return false;
+      const expr = input.replace(/^(calculate|compute|what is|solve)\s*:?\s*/i, '').trim();
       return /^[\d\s+\-*/().%^]+$/.test(expr) && /[+\-*/^]/.test(expr) && /\d/.test(expr) && expr.length > 2;
     },
     execute: (input) => {
       const expr = input
-        .replace(/[^0-9+\-*/().\s%^]/g, '')
+        .replace(/^(calculate|compute|what is|solve)\s*:?\s*/i, '')
         .replace(/\^/g, '**')
         .trim();
       try {

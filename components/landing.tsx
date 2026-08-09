@@ -17,7 +17,7 @@ const FEATURES = [
   {
     icon: Brain,
     title: 'Smart Model Router',
-    desc: 'Analyzes complexity, language, and reasoning needs â€” then routes to the cheapest capable model.',
+    desc: 'Analyzes complexity, language, and reasoning needs - then routes to the cheapest capable model.',
   },
   {
     icon: Sparkles,
@@ -27,7 +27,7 @@ const FEATURES = [
   {
     icon: Wrench,
     title: 'Skills Engine',
-    desc: 'Calculator, JSON formatter, Base64, timestamps and more â€” answered instantly, no LLM needed.',
+    desc: 'Calculator, JSON formatter, Base64, timestamps and more - answered instantly, no LLM needed.',
   },
   {
     icon: Database,
@@ -52,7 +52,7 @@ const FEATURES = [
   {
     icon: Route,
     title: 'Provider Abstraction',
-    desc: 'OpenAI, Claude, Gemini, DeepSeek, Qwen, Mistral, Codex, OpenRouter â€” one unified interface.',
+    desc: 'OpenAI, Claude, Gemini, DeepSeek, Qwen, Mistral, Codex, OpenRouter - one unified interface.',
   },
 ];
 
@@ -96,7 +96,7 @@ export function Landing({ onStart, onAnalytics }: LandingProps) {
         <p className="mt-6 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
           Reeka AI isn&apos;t another chatbot. It&apos;s a smart orchestrator that
           automatically selects the best model, optimizes prompts, manages memory,
-          and minimizes costs â€” so you just ask.
+          and minimizes costs - so you just ask.
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Button size="lg" onClick={onStart} className="gap-2">
@@ -157,7 +157,7 @@ export function Landing({ onStart, onAnalytics }: LandingProps) {
       <section className="relative z-10 max-w-4xl mx-auto px-6 py-12">
         <h2 className="text-center text-2xl font-bold mb-2">Built-in Skills</h2>
         <p className="text-center text-sm text-muted-foreground mb-8">
-          Answered instantly â€” the LLM is skipped entirely.
+          Answered instantly - the LLM is skipped entirely.
         </p>
         <div className="flex flex-wrap justify-center gap-2">
           {skills.map((s) => (
@@ -187,7 +187,7 @@ export function Landing({ onStart, onAnalytics }: LandingProps) {
       </section>
 
       <footer className="relative z-10 border-t border-border py-6 text-center text-xs text-muted-foreground">
-        Reeka AI â€” Intelligent AI Gateway &amp; Orchestrator
+        Reeka AI - Intelligent AI Gateway &amp; Orchestrator
       </footer>
     </div>
   );

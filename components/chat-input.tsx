@@ -121,10 +121,10 @@ export function ChatInput({ onSend, disabled, streaming, compareMode, onToggleCo
           onKeyDown={handleKeyDown}
           placeholder={
             researchMode
-              ? 'Ask a research question â€” Reeka will plan, search, analyze, and synthesize a full report'
+              ? 'Ask a research question - Reeka will plan, search, analyze, and synthesize a full report'
               : compareMode
-              ? 'Ask anything â€” Reeka sends to two models side-by-side'
-              : 'Ask anything â€” Reeka picks the best model automatically'
+              ? 'Ask anything - Reeka sends to two models side-by-side'
+              : 'Ask anything - Reeka picks the best model automatically'
           }
           disabled={disabled}
           className="min-h-[44px] resize-none border-0 bg-transparent p-2 focus-visible:ring-0 focus-visible:ring-offset-0"

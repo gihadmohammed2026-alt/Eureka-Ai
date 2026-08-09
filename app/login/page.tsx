@@ -1,10 +1,12 @@
 'use client';
 
 import * as React from 'react';
+import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
-import { getSupabase, isSupabaseConfigured, isAllowedEmail } from '@/lib/supabase';
+import { isAllowedEmail } from '@/lib/auth/domain';
 
 function GoogleIcon() {
   return (
@@ -19,7 +21,14 @@ function GoogleIcon() {
 
 type Mode = 'signin' | 'register';
 
+const OAUTH_ERROR_MESSAGES: Record<string, string> = {
+  domain: "That Google account isn't a @eureka-digital.co.uk address.",
+  auth: 'Sign-in failed. Please try again.',
+  google_not_configured: 'Google sign-in is not set up on this server yet.',
+};
+
 export default function LoginPage() {
+  const router = useRouter();
   const [oauthError, setOauthError] = React.useState<string | null>(null);
   const [signingIn, setSigningIn] = React.useState(false);
 
@@ -29,26 +38,20 @@ export default function LoginPage() {
   const [confirmPassword, setConfirmPassword] = React.useState('');
   const [formError, setFormError] = React.useState<string | null>(null);
   const [formLoading, setFormLoading] = React.useState(false);
-  const [registerSuccess, setRegisterSuccess] = React.useState(false);
 
   React.useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     setOauthError(params.get('error'));
   }, []);
 
-  const handleGoogleSignIn = async () => {
+  const handleGoogleSignIn = () => {
     setSigningIn(true);
-    const supabase = getSupabase();
-    await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
-    });
+    router.push('/api/auth/google');
   };
 
   const switchMode = (next: Mode) => {
     setMode(next);
     setFormError(null);
-    setRegisterSuccess(false);
   };
 
   const handleEmailAuth = async (event: React.FormEvent) => {
@@ -70,60 +73,38 @@ export default function LoginPage() {
 
     setFormLoading(true);
     try {
-      const supabase = getSupabase();
-      if (mode === 'register') {
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
-        });
-        if (error) { setFormError(error.message); return; }
-        if (!data.session) {
-          setRegisterSuccess(true);
-          return;
-        }
-        window.location.href = '/';
-      } else {
-        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) { setFormError(error.message); return; }
-        if (!isAllowedEmail(data.user?.email)) {
-          await supabase.auth.signOut();
-          setFormError('That account is not a @eureka-digital.co.uk address.');
-          return;
-        }
-        window.location.href = '/';
+      const response = await fetch(mode === 'register' ? '/api/auth/register' : '/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const body = await response.json().catch(() => null) as { error?: string } | null;
+      if (!response.ok) {
+        setFormError(body?.error ?? 'Something went wrong. Please try again.');
+        return;
       }
+      router.push('/');
+      router.refresh();
+    } catch {
+      setFormError('Could not reach the server. Please try again.');
     } finally {
       setFormLoading(false);
     }
   };
 
-  if (!isSupabaseConfigured()) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background px-4 text-center">
-        <p className="max-w-sm text-sm text-muted-foreground">
-          Login is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to enable it.
-        </p>
-      </div>
-    );
-  }
-
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="w-full max-w-sm space-y-5 rounded-lg border border-border bg-card p-8 shadow-sm">
         <div className="text-center">
-          <img src="/brand/reeka-logo.png" alt="Reeka AI" className="mx-auto h-12 w-12 rounded-md object-contain" />
+          <Image src="/brand/reeka-logo.png" alt="Reeka AI" width={48} height={48} className="mx-auto rounded-md object-contain" priority />
           <h1 className="mt-3 text-xl font-semibold">Sign in to Reeka AI</h1>
           <p className="mt-1 text-sm text-muted-foreground">Restricted to Eureka Digital accounts.</p>
         </div>
 
-        {oauthError === 'domain' && (
+        {oauthError && OAUTH_ERROR_MESSAGES[oauthError] && (
           <p className="rounded-md bg-destructive/10 p-3 text-center text-sm text-destructive">
-            That Google account isn&apos;t a @eureka-digital.co.uk address.
+            {OAUTH_ERROR_MESSAGES[oauthError]}
           </p>
-        )}
-        {oauthError === 'auth' && (
-          <p className="rounded-md bg-destructive/10 p-3 text-center text-sm text-destructive">Sign-in failed. Please try again.</p>
         )}
 
         <Button onClick={handleGoogleSignIn} disabled={signingIn} variant="outline" className="w-full gap-2">
@@ -144,32 +125,26 @@ export default function LoginPage() {
           </button>
         </div>
 
-        {registerSuccess ? (
-          <p className="rounded-md bg-success/10 p-3 text-center text-sm text-success">
-            Check your inbox at {email} to confirm your account before signing in.
-          </p>
-        ) : (
-          <form onSubmit={handleEmailAuth} className="space-y-3">
+        <form onSubmit={handleEmailAuth} className="space-y-3">
+          <div>
+            <label className="mb-1 block text-xs font-medium text-muted-foreground">Work email</label>
+            <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@eureka-digital.co.uk" required autoComplete="email" />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-muted-foreground">Password</label>
+            <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" required autoComplete={mode === 'register' ? 'new-password' : 'current-password'} />
+          </div>
+          {mode === 'register' && (
             <div>
-              <label className="mb-1 block text-xs font-medium text-muted-foreground">Work email</label>
-              <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@eureka-digital.co.uk" required autoComplete="email" />
+              <label className="mb-1 block text-xs font-medium text-muted-foreground">Confirm password</label>
+              <Input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Repeat password" required autoComplete="new-password" />
             </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-muted-foreground">Password</label>
-              <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" required autoComplete={mode === 'register' ? 'new-password' : 'current-password'} />
-            </div>
-            {mode === 'register' && (
-              <div>
-                <label className="mb-1 block text-xs font-medium text-muted-foreground">Confirm password</label>
-                <Input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Repeat password" required autoComplete="new-password" />
-              </div>
-            )}
-            {formError && <p className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{formError}</p>}
-            <Button type="submit" disabled={formLoading} className="w-full">
-              {formLoading ? 'Please wait…' : mode === 'register' ? 'Create account' : 'Sign in'}
-            </Button>
-          </form>
-        )}
+          )}
+          {formError && <p className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{formError}</p>}
+          <Button type="submit" disabled={formLoading} className="w-full">
+            {formLoading ? 'Please wait…' : mode === 'register' ? 'Create account' : 'Sign in'}
+          </Button>
+        </form>
       </div>
     </div>
   );

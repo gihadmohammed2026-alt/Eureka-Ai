@@ -1,4 +1,4 @@
-// Reeka AI â€” Core type definitions shared across the orchestrator
+// Reeka AI - Core type definitions shared across the orchestrator
 
 export type ProviderId =
   | 'openai'

@@ -10,22 +10,31 @@ const requestSchema = z.object({
     role: z.enum(['user', 'assistant', 'system']),
     content: z.string().max(50_000),
   })).max(40),
+  images: z.array(z.object({
+    name: z.string().min(1).max(255),
+    type: z.enum(['image/png', 'image/jpeg', 'image/webp', 'image/gif']),
+    dataUrl: z.string().max(3_000_000).refine(
+      (value) => /^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=\s]+$/i.test(value),
+      'Invalid image data'
+    ),
+  })).max(4).optional().default([]),
+  imageConsent: z.boolean().optional().default(false),
 });
 
 const MODEL_MAP: Record<string, string> = {
-  'gpt-4o': '~openai/gpt-latest',
-  'gpt-4o-mini': '~openai/gpt-mini-latest',
+  'gpt-4o': 'openai/gpt-4o',
+  'gpt-4o-mini': 'openai/gpt-4o-mini',
   'claude-3-5-sonnet': '~anthropic/claude-sonnet-latest',
   'claude-3-haiku': '~anthropic/claude-haiku-latest',
-  'gemini-1.5-flash': '~google/gemini-flash-latest',
-  'gemini-1.5-pro': '~google/gemini-pro-latest',
+  'gemini-1.5-flash': 'google/gemini-2.5-flash',
+  'gemini-1.5-pro': 'google/gemini-2.5-pro',
   'deepseek-chat': 'deepseek/deepseek-chat',
   'deepseek-reasoner': 'deepseek/deepseek-r1',
   'qwen-max': 'qwen/qwen-max',
   'qwen-turbo': 'qwen/qwen-turbo',
   'mistral-large': 'mistralai/mistral-large',
   'mistral-small': 'mistralai/mistral-small',
-  'codex-mini': '~openai/gpt-mini-latest',
+  'codex-mini': 'openai/gpt-4o-mini',
   auto: 'openrouter/auto',
 };
 
@@ -40,12 +49,21 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Invalid chat request' }, { status: 400 });
   }
 
-  const { modelId, systemInstruction, prompt, context } = parsed.data;
-  let model = MODEL_MAP[modelId] ?? 'openrouter/auto';
+  const { modelId, systemInstruction, prompt, context, images, imageConsent } = parsed.data;
+  if (images.length && !imageConsent) {
+    return Response.json({ error: 'Image analysis requires explicit consent.' }, { status: 400 });
+  }
+  let model = images.length ? 'openai/gpt-4o-mini' : (MODEL_MAP[modelId] ?? 'openrouter/auto');
+  const userContent = images.length
+    ? [
+        { type: 'text', text: prompt },
+        ...images.map((image) => ({ type: 'image_url', image_url: { url: image.dataUrl } })),
+      ]
+    : prompt;
   const messages = [
     { role: 'system', content: systemInstruction },
     ...context,
-    { role: 'user', content: prompt },
+    { role: 'user', content: userContent },
   ];
 
   const callOpenRouter = (requestedModel: string) => fetch('https://openrouter.ai/api/v1/chat/completions', {
@@ -62,13 +80,33 @@ export async function POST(request: Request) {
   let upstream: Response;
   try {
     upstream = await callOpenRouter(model);
+
+    if (!upstream.ok && [400, 404, 408, 429, 502, 503, 504].includes(upstream.status) && model !== 'openai/gpt-4o-mini') {
+      await upstream.body?.cancel();
+      model = 'openai/gpt-4o-mini';
+      upstream = await callOpenRouter(model);
+    }
+
     if (upstream.status === 402 && model !== 'openrouter/free') {
+      await upstream.body?.cancel();
       model = 'openrouter/free';
       upstream = await callOpenRouter(model);
     }
-  } catch {
+  } catch (error) {
+    const cause = error instanceof Error && 'cause' in error
+      ? (error.cause as { code?: string } | undefined)
+      : undefined;
+    const tlsError = cause?.code === 'UNABLE_TO_VERIFY_LEAF_SIGNATURE';
+    console.error('OpenRouter connection failed', {
+      message: error instanceof Error ? error.message : 'Unknown network error',
+      code: cause?.code,
+    });
     return Response.json(
-      { error: 'Unable to connect to OpenRouter. Check your network and try again.' },
+      {
+        error: tlsError
+          ? 'OpenRouter certificate validation failed. Restart the app with system CA support.'
+          : 'Unable to connect to OpenRouter. Check your network and try again.',
+      },
       { status: 502 }
     );
   }

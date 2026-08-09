@@ -19,7 +19,7 @@ import { SettingsView } from '@/components/settings-view';
 import { toast } from 'sonner';
 import type { ChatMessage } from '@/lib/eureka/types';
 import { orchestrate } from '@/lib/eureka/orchestrator';
-import { generateImage } from '@/lib/eureka/image';
+import { generateImage, ImageGenerationError } from '@/lib/eureka/image';
 import {
   createConversation,
   listConversations,
@@ -29,9 +29,9 @@ import {
   deleteConversation,
   touchConversation,
   recordUsageEvent,
+  setStorageOwner,
   type DbConversation,
 } from '@/lib/db-safe';
-import { getSupabase, isSupabaseConfigured } from '@/lib/supabase';
 import {
   fetchUsageEvents,
   aggregateStats,
@@ -51,6 +51,7 @@ import type { CompareSelection } from '@/components/compare-model-picker';
 import { WorkspaceSidecar } from '@/components/workspace-sidecar';
 import { ClarificationCard } from '@/components/clarification-card';
 import { clearSavedResearchRun, getSavedResearchRun, memoryContext, resultToArtifact, saveResearchRun, type SavedResearchRun, type WorkspaceArtifact } from '@/lib/eureka/workspace';
+import type { ImageAttachment } from '@/lib/eureka/file-context';
 
 type View = 'landing' | 'chat' | 'analytics' | 'settings';
 
@@ -74,6 +75,7 @@ export function AppShell() {
   const [loadingEvents, setLoadingEvents] = React.useState(false);
   const [analyticsConversationId, setAnalyticsConversationId] = React.useState<string | null>(null);
   const [userEmail, setUserEmail] = React.useState<string | null>(null);
+  const [userDataReady, setUserDataReady] = React.useState(false);
   const [compareMode, setCompareMode] = React.useState(false);
   const [compareSelection, setCompareSelection] = React.useState<CompareSelection>({
     modelAId: 'claude-3-5-sonnet',
@@ -97,30 +99,55 @@ export function AppShell() {
   const planResolveRef = React.useRef<((v: { approved: boolean; plan: string[] }) => void) | null>(null);
 
   React.useEffect(() => {
-    refreshConversations();
-    setSavedResearch(getSavedResearchRun());
-    const savedPair = window.localStorage.getItem('eureka-compare-models');
-    if (savedPair) {
+    let cancelled = false;
+
+    async function initializeUserData() {
       try {
-        const parsed = JSON.parse(savedPair) as CompareSelection;
-        if (parsed.modelAId && parsed.modelBId && parsed.modelAId !== parsed.modelBId) setCompareSelection(parsed);
+        const response = await fetch('/api/auth/me', { cache: 'no-store' });
+        const body = await response.json() as { email?: string | null };
+        if (!response.ok || !body.email) {
+          window.location.replace('/login');
+          return;
+        }
+        if (cancelled) return;
+
+        setStorageOwner(body.email);
+        setUserEmail(body.email);
+        await refreshConversations();
+        if (cancelled) return;
+        setUserDataReady(true);
+        setSavedResearch(getSavedResearchRun());
+
+        const compareKey = `eureka-compare-models:${encodeURIComponent(body.email.toLowerCase())}`;
+        const savedPair = window.localStorage.getItem(compareKey);
+        if (savedPair) {
+          try {
+            const parsed = JSON.parse(savedPair) as CompareSelection;
+            if (parsed.modelAId && parsed.modelBId && parsed.modelAId !== parsed.modelBId) setCompareSelection(parsed);
+          } catch {
+            window.localStorage.removeItem(compareKey);
+          }
+        }
       } catch {
-        window.localStorage.removeItem('eureka-compare-models');
+        toast.error('Could not load your account. Please sign in again.');
       }
     }
-    if (isSupabaseConfigured()) {
-      getSupabase().auth.getUser().then(({ data }) => setUserEmail(data.user?.email ?? null));
-    }
+
+    void initializeUserData();
+    return () => { cancelled = true; };
   }, []);
 
   const handleCompareSelectionChange = React.useCallback((selection: CompareSelection) => {
     setCompareSelection(selection);
-    window.localStorage.setItem('eureka-compare-models', JSON.stringify(selection));
-  }, []);
+    if (userEmail) {
+      const key = `eureka-compare-models:${encodeURIComponent(userEmail.toLowerCase())}`;
+      window.localStorage.setItem(key, JSON.stringify(selection));
+    }
+  }, [userEmail]);
 
   async function handleSignOut() {
-    await getSupabase().auth.signOut();
-    window.location.href = '/login';
+    await fetch('/api/auth/logout', { method: 'POST' });
+    window.location.replace('/login');
   }
 
   async function refreshConversations() {
@@ -265,7 +292,7 @@ export function AppShell() {
     await handleDelete(activeId);
   }
 
-  async function handleSend(text: string, options?: { resumePlan?: string[]; skipClarification?: boolean }) {
+  async function handleSend(text: string, options?: { resumePlan?: string[]; skipClarification?: boolean; images?: ImageAttachment[]; imageConsent?: boolean }) {
     let convId = activeId;
     if (!convId) {
       try {
@@ -288,16 +315,19 @@ export function AppShell() {
       if (answer) text = `${text}\n\nClarification: ${answer}`;
     }
     const promptForModel = text + memoryContext();
+    const imageNote = options?.images?.length
+      ? `\n\n[Attached image${options.images.length === 1 ? '' : 's'}: ${options.images.map((image) => image.name).join(', ')}]`
+      : '';
     const userMsg: ChatMessage = {
       id: crypto.randomUUID(),
       role: 'user',
-      content: text,
+      content: text + imageNote,
       createdAt: Date.now(),
     };
     setMessages((m) => [...m, userMsg]);
 
     if (messages.length === 0) {
-      const title = text.slice(0, 50) + (text.length > 50 ? 'â€¦' : '');
+      const title = text.slice(0, 50) + (text.length > 50 ? '...' : '');
       updateConversation(convId!, { title }).catch(() => {});
       setConversations((c) =>
         c.map((x) => (x.id === convId ? { ...x, title } : x))
@@ -321,10 +351,13 @@ export function AppShell() {
         await touchConversation(convId!);
         refreshConversations();
       } catch (err) {
-        console.error(err);
-        const message = err instanceof Error ? err.message : 'Unknown error';
-        setMessages((m) => m.map((msg) => (msg.id === assistantId ? { ...msg, content: `Reeka could not generate the image: ${message}` } : msg)));
-        toast.error('Image generation failed');
+        const creditError = err instanceof ImageGenerationError && err.code === 'insufficient_credits';
+        if (!creditError) console.error(err);
+        const content = creditError
+          ? `Image generation is unavailable because this OpenRouter account has no credits. [Add OpenRouter credits](${err.creditsUrl ?? 'https://openrouter.ai/settings/credits'}) or replace the API key with one from a funded account.`
+          : `Reeka could not generate the image: ${err instanceof Error ? err.message : 'Unknown error'}`;
+        setMessages((m) => m.map((msg) => (msg.id === assistantId ? { ...msg, content } : msg)));
+        toast.error(creditError ? 'OpenRouter credits are required for image generation' : 'Image generation failed');
       } finally {
         setStreaming(false);
       }
@@ -458,6 +491,8 @@ export function AppShell() {
       const { content, trace } = await orchestrate({
         prompt: promptForModel,
         history,
+        images: options?.images,
+        imageConsent: options?.imageConsent,
         onChunk: (chunk: string) => {
           setMessages((m) =>
             m.map((msg) =>
@@ -469,7 +504,7 @@ export function AppShell() {
 
       await addMessage(convId!, {
         role: 'user',
-        content: text,
+        content: text + imageNote,
         createdAt: userMsg.createdAt,
       });
 
@@ -579,6 +614,18 @@ export function AppShell() {
   const stats = React.useMemo(() => aggregateStats(events), [events]);
 
   const activeConversation = conversations.find((item) => item.id === activeId);
+
+  if (!userDataReady) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background" aria-label="Loading your workspace">
+        <div className="w-full max-w-sm space-y-3 px-6">
+          <Skeleton className="mx-auto h-12 w-12 rounded-md" />
+          <Skeleton className="mx-auto h-5 w-40" />
+          <Skeleton className="mx-auto h-4 w-56" />
+        </div>
+      </div>
+    );
+  }
 
   if (view === 'landing') {
     return <Landing onStart={() => { setView('chat'); setSidebarView('chat'); }} onAnalytics={() => { setAnalyticsConversationId(null); setView('analytics'); setSidebarView('analytics'); void loadEvents(); }} />;
@@ -766,7 +813,7 @@ export function AppShell() {
               <div>
                 <h2 className="text-lg font-semibold mb-1">Provider &amp; Model Breakdown</h2>
                 <p className="text-sm text-muted-foreground mb-4">
-                  See exactly how much each provider (Claude, Codex, Gemini, etc.) and each individual model was used â€” requests, tokens, cost, savings, and latency.
+                  See exactly how much each provider (Claude, Codex, Gemini, etc.) and each individual model was used - requests, tokens, cost, savings, and latency.
                 </p>
                 <ProviderBreakdown events={events} />
               </div>
@@ -866,7 +913,7 @@ function ChatView({
   messages: ChatMessage[];
   loadingMessages: boolean;
   streaming: boolean;
-  onSend: (text: string, options?: { resumePlan?: string[]; skipClarification?: boolean }) => void;
+  onSend: (text: string, options?: { resumePlan?: string[]; skipClarification?: boolean; images?: ImageAttachment[]; imageConsent?: boolean }) => void;
   hasActive: boolean;
   compareMode: boolean;
   onToggleCompare: (v: boolean) => void;
@@ -994,7 +1041,7 @@ function ChatView({
           {streaming && messages.length > 0 && (
             <div className="flex items-center gap-2 text-xs text-muted-foreground pl-11">
               <span className="flex h-1.5 w-1.5 rounded-full bg-primary animate-pulse-glow" />
-              Reeka is orchestratingâ€¦
+              Reeka is orchestrating...
             </div>
           )}
         </div>

@@ -15,10 +15,13 @@ import { routeRequest, estimateBaselineCost } from './router';
 import { compressHistory, buildContextMessages } from './memory';
 import { generateResponse } from './responder-live';
 import { listCustomSkills } from './workspace';
+import type { ImageAttachment } from './file-context';
 
 export interface OrchestrateInput {
   prompt: string;
   history: ChatMessage[];
+  images?: ImageAttachment[];
+  imageConsent?: boolean;
   onChunk: (chunk: string) => void;
 }
 
@@ -31,7 +34,7 @@ export async function orchestrate(
   input: OrchestrateInput
 ): Promise<OrchestrateResult> {
   const start = performance.now();
-  const { prompt, history, onChunk } = input;
+  const { prompt, history, images = [], imageConsent = false, onChunk } = input;
 
   // 1. Classify the request
   const classification: Classification = classifyRequest(prompt);
@@ -40,11 +43,11 @@ export async function orchestrate(
   const optimizedPrompt: OptimizedPrompt = optimizePrompt(prompt, classification);
 
   // 3. Check skills first (skip LLM entirely)
-  const skillCheck: SkillResult = checkSkills(prompt);
+  const skillCheck: SkillResult = images.length ? { skillId: '', skillName: '', matched: false, output: '', tokensSaved: 0 } : checkSkills(prompt);
 
   // 4. Check semantic cache
   const route: RouteDecision = routeRequest(classification);
-  const cacheCheck: CacheResult = checkCache(prompt, route.estimatedCost);
+  const cacheCheck: CacheResult = images.length ? { hit: false, key: '' } : checkCache(prompt, route.estimatedCost);
 
   // If a skill matched, return immediately
   if (skillCheck.matched) {
@@ -119,17 +122,23 @@ export async function orchestrate(
   // with its guidance (progressive disclosure: the skill's full instructions
   // only enter the prompt when its description actually matches).
   const guidedSkill = matchGuidedSkill(prompt, listCustomSkills());
-  const systemInstruction = guidedSkill
+  let systemInstruction = guidedSkill
     ? `${optimizedPrompt.systemInstruction}\n\nActive skill — "${guidedSkill.skillName}":\n${guidedSkill.instructions}`
     : optimizedPrompt.systemInstruction;
 
+  if (images.length) {
+    systemInstruction += `\n\nVision task: ${images.length} image${images.length === 1 ? '' : 's'} are attached to the current user message. Inspect them directly and answer from visible evidence. Never say that you cannot access or review the attached images. If part of an image is unreadable, identify that specific limitation instead of refusing the whole task.`;
+  }
+
   // 6. Generate response via the routed model
-  const { content, providerUsed, fallbackTriggered } = await generateResponse(
+  const { content, providerUsed, modelUsed, fallbackTriggered } = await generateResponse(
     {
       model: route.model,
       systemInstruction,
       optimizedPrompt: optimizedPrompt.optimized,
       context,
+      images,
+      imageConsent,
       category: classification.category,
     },
     onChunk
@@ -148,7 +157,7 @@ export async function orchestrate(
   const savings = Math.max(estimatedCostBaseline - actualCost, 0);
 
   // 8. Store in cache for future semantic hits
-  storeInCache(prompt, content, actualInputTokens + actualOutputTokens, savings);
+  if (!images.length) storeInCache(prompt, content, actualInputTokens + actualOutputTokens, savings);
 
   const latencyMs = Math.round(performance.now() - start);
 
@@ -167,7 +176,7 @@ export async function orchestrate(
     savings,
     latencyMs,
     providerUsed,
-    modelUsed: route.model.id,
+    modelUsed,
     fallbackTriggered,
     historyCompressed: compressed.compressed,
     messagesBeforeCompression: compressed.messagesBeforeCompression,

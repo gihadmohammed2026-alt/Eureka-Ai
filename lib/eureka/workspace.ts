@@ -1,4 +1,5 @@
 import type { DeepResearchResult, ResearchStep } from './types';
+import { getOwnedStorageKey } from '../db-safe';
 
 export interface WorkspaceArtifact { id: string; title: string; kind: 'report' | 'code' | 'table' | 'text'; content: string; createdAt: number; }
 export interface MemoryItem { id: string; content: string; category: 'preference' | 'context' | 'instruction'; createdAt: number; }
@@ -17,15 +18,15 @@ const CUSTOM_SKILLS_KEY = 'eureka-custom-skills-v1';
 
 export const DEFAULT_RESEARCH_SETTINGS: ResearchSettings = { depth: 'balanced', language: 'Auto', country: 'Global', timeframe: 'Any time', maxSources: 12, maxCost: 0, requireApproval: true };
 
-function read<T>(key: string, fallback: T): T { if (typeof window === 'undefined') return fallback; try { const value = window.localStorage.getItem(key); return value ? JSON.parse(value) as T : fallback; } catch { return fallback; } }
-function write<T>(key: string, value: T) { if (typeof window !== 'undefined') window.localStorage.setItem(key, JSON.stringify(value)); }
+function read<T>(key: string, fallback: T): T { if (typeof window === 'undefined') return fallback; try { const value = window.localStorage.getItem(getOwnedStorageKey(key)); return value ? JSON.parse(value) as T : fallback; } catch { return fallback; } }
+function write<T>(key: string, value: T) { if (typeof window !== 'undefined') window.localStorage.setItem(getOwnedStorageKey(key), JSON.stringify(value)); }
 export function saveResearchRun(run: SavedResearchRun) { write(RUN_KEY, run); }
 export function getSavedResearchRun(): SavedResearchRun | null { return read<SavedResearchRun | null>(RUN_KEY, null); }
-export function clearSavedResearchRun() { window.localStorage.removeItem(RUN_KEY); }
+export function clearSavedResearchRun() { window.localStorage.removeItem(getOwnedStorageKey(RUN_KEY)); }
 export function listMemoryItems(): MemoryItem[] { return read<MemoryItem[]>(MEMORY_KEY, []); }
 export function addMemoryItem(content: string, category: MemoryItem['category']): MemoryItem { const item = { id: crypto.randomUUID(), content, category, createdAt: Date.now() }; write(MEMORY_KEY, [item, ...listMemoryItems()]); return item; }
 export function deleteMemoryItem(id: string) { write(MEMORY_KEY, listMemoryItems().filter((item) => item.id !== id)); }
-export function clearMemoryItems() { window.localStorage.removeItem(MEMORY_KEY); }
+export function clearMemoryItems() { window.localStorage.removeItem(getOwnedStorageKey(MEMORY_KEY)); }
 export function memoryContext(): string { const items = listMemoryItems(); if (!items.length) return ''; return `\n\nUser-approved memory:\n${items.map((item) => `- [${item.category}] ${item.content}`).join('\n')}`; }
 export function getResearchSettings(): ResearchSettings { return read(SETTINGS_KEY, DEFAULT_RESEARCH_SETTINGS); }
 export function saveResearchSettings(settings: ResearchSettings) { write(SETTINGS_KEY, settings); }

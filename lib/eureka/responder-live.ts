@@ -1,17 +1,32 @@
 import type { ModelInfo, ProviderId } from './types';
+import type { ImageAttachment } from './file-context';
 
 interface RespondInput {
   model: ModelInfo;
   systemInstruction: string;
   optimizedPrompt: string;
   context: { role: string; content: string }[];
+  images?: ImageAttachment[];
+  imageConsent?: boolean;
   category: string;
 }
 
 interface RespondResult {
   content: string;
   providerUsed: ProviderId;
+  modelUsed: string;
   fallbackTriggered: boolean;
+}
+
+function providerFromModel(model: string, fallback: ProviderId): ProviderId {
+  if (model.startsWith('openai/')) return 'openai';
+  if (model.startsWith('anthropic/')) return 'claude';
+  if (model.startsWith('google/')) return 'gemini';
+  if (model.startsWith('deepseek/')) return 'deepseek';
+  if (model.startsWith('qwen/')) return 'qwen';
+  if (model.startsWith('mistralai/')) return 'mistral';
+  if (model.startsWith('openrouter/')) return 'openrouter';
+  return fallback;
 }
 
 export async function generateResponse(
@@ -27,6 +42,8 @@ export async function generateResponse(
         systemInstruction: input.systemInstruction,
         prompt: input.optimizedPrompt,
         context: input.context,
+        images: input.images,
+        imageConsent: input.imageConsent,
       }),
     });
 
@@ -35,6 +52,7 @@ export async function generateResponse(
       throw new Error(details?.error ?? `AI request failed (${response.status})`);
     }
 
+    const actualModel = response.headers.get('X-Reeka-Model') ?? input.model.id;
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let content = '';
@@ -52,8 +70,9 @@ export async function generateResponse(
 
     return {
       content,
-      providerUsed: input.model.provider,
-      fallbackTriggered: false,
+      providerUsed: providerFromModel(actualModel, input.model.provider),
+      modelUsed: actualModel,
+      fallbackTriggered: actualModel !== input.model.id,
     };
   } catch (error) {
     console.error('Live provider unavailable', error);
@@ -63,6 +82,7 @@ export async function generateResponse(
     return {
       content,
       providerUsed: input.model.provider,
+      modelUsed: input.model.id,
       fallbackTriggered: true,
     };
   }
