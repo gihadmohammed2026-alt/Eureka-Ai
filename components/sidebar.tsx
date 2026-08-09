@@ -17,6 +17,7 @@ import {
   ChevronDown,
   ChevronRight,
   FolderInput,
+  LogOut,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -47,6 +48,8 @@ interface SidebarProps {
   onSearchChange: (s: string) => void;
   mobileOpen: boolean;
   onMobileClose: () => void;
+  userEmail?: string | null;
+  onSignOut?: () => void;
 }
 
 function groupByDate(items: DbConversation[]) {
@@ -83,6 +86,8 @@ export function Sidebar({
   onSearchChange,
   mobileOpen,
   onMobileClose,
+  userEmail,
+  onSignOut,
 }: SidebarProps) {
   const [folderFilter, setFolderFilter] = React.useState<string | null>(null);
   const [collapsedFolders, setCollapsedFolders] = React.useState<Set<string>>(new Set());
@@ -371,7 +376,7 @@ export function Sidebar({
         </ScrollArea>
 
         {/* Footer */}
-        <div className="border-t border-white/10 p-3">
+        <div className="border-t border-white/10 p-3 space-y-1">
           <Button
             variant={view === 'settings' ? 'secondary' : 'ghost'}
             size="sm"
@@ -381,6 +386,19 @@ export function Sidebar({
             <Settings className="h-3.5 w-3.5" />
             Settings
           </Button>
+          {userEmail && (
+            <div className="flex items-center gap-2 rounded-md px-2 py-1.5">
+              <span className="min-w-0 flex-1 truncate text-[11px] text-white/50" title={userEmail}>{userEmail}</span>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button type="button" onClick={onSignOut} className="shrink-0 text-white/50 hover:text-white" aria-label="Sign out">
+                    <LogOut className="h-3.5 w-3.5" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent>Sign out</TooltipContent>
+              </Tooltip>
+            </div>
+          )}
         </div>
       </aside>
     </>

@@ -31,6 +31,7 @@ import {
   recordUsageEvent,
   type DbConversation,
 } from '@/lib/db-safe';
+import { getSupabase, isSupabaseConfigured } from '@/lib/supabase';
 import {
   fetchUsageEvents,
   aggregateStats,
@@ -72,6 +73,7 @@ export function AppShell() {
   const [events, setEvents] = React.useState<DbUsageEvent[]>([]);
   const [loadingEvents, setLoadingEvents] = React.useState(false);
   const [analyticsConversationId, setAnalyticsConversationId] = React.useState<string | null>(null);
+  const [userEmail, setUserEmail] = React.useState<string | null>(null);
   const [compareMode, setCompareMode] = React.useState(false);
   const [compareSelection, setCompareSelection] = React.useState<CompareSelection>({
     modelAId: 'claude-3-5-sonnet',
@@ -106,12 +108,20 @@ export function AppShell() {
         window.localStorage.removeItem('eureka-compare-models');
       }
     }
+    if (isSupabaseConfigured()) {
+      getSupabase().auth.getUser().then(({ data }) => setUserEmail(data.user?.email ?? null));
+    }
   }, []);
 
   const handleCompareSelectionChange = React.useCallback((selection: CompareSelection) => {
     setCompareSelection(selection);
     window.localStorage.setItem('eureka-compare-models', JSON.stringify(selection));
   }, []);
+
+  async function handleSignOut() {
+    await getSupabase().auth.signOut();
+    window.location.href = '/login';
+  }
 
   async function refreshConversations() {
     try {
@@ -592,6 +602,8 @@ export function AppShell() {
         onSearchChange={setSearch}
         mobileOpen={mobileSidebarOpen}
         onMobileClose={() => setMobileSidebarOpen(false)}
+        userEmail={userEmail}
+        onSignOut={handleSignOut}
       />
 
       <div className="flex flex-1 min-w-0">
