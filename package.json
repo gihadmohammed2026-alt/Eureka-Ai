@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "node --use-system-ca node_modules/next/dist/bin/next dev",
     "build": "node --use-system-ca node_modules/next/dist/bin/next build --webpack",
-    "start": "node --use-system-ca node_modules/next/dist/bin/next start",
+    "start": "node --use-system-ca server.js",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit"
   },

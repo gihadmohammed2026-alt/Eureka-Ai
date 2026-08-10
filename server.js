@@ -1,20 +1,17 @@
-// cPanel / Phusion Passenger entry point.
-// Passenger requires the app itself to start an HTTP server on process.env.PORT —
-// it does not run "next start" or any npm script for you.
 const { createServer } = require('http');
-const { parse } = require('url');
 const next = require('next');
 
-const port = process.env.PORT || 3000;
 const dev = process.env.NODE_ENV !== 'production';
-const app = next({ dev });
+const hostname = process.env.HOSTNAME || '0.0.0.0';
+const port = Number(process.env.PORT || 3000);
+const app = next({ dev, hostname, port });
 const handle = app.getRequestHandler();
 
 app.prepare().then(() => {
-  createServer((req, res) => {
-    handle(req, res, parse(req.url, true));
-  }).listen(port, (err) => {
-    if (err) throw err;
-    console.log(`> Reeka AI ready on port ${port}`);
+  createServer((request, response) => handle(request, response)).listen(port, hostname, () => {
+    console.log(`Reeka AI is running on http://${hostname}:${port}`);
   });
+}).catch((error) => {
+  console.error('Failed to start Reeka AI', error);
+  process.exit(1);
 });
