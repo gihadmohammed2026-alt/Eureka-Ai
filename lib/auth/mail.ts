@@ -1,3 +1,4 @@
+import { resolve4 } from 'node:dns/promises';
 import nodemailer from 'nodemailer';
 
 export function isMailConfigured() {
@@ -7,10 +8,16 @@ export function isMailConfigured() {
 export async function sendMagicLink(email: string, link: string) {
   if (!isMailConfigured()) throw new Error('Email delivery is not configured');
   const port = Number(process.env.SMTP_PORT || 465);
+  const smtpHost = process.env.SMTP_HOST!;
+  const [smtpAddress] = await resolve4(smtpHost);
+  if (!smtpAddress) throw new Error('The SMTP server has no IPv4 address');
   const transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
+    host: smtpAddress,
     port,
     secure: process.env.SMTP_SECURE ? process.env.SMTP_SECURE === 'true' : port === 465,
+    connectionTimeout: 15_000,
+    greetingTimeout: 15_000,
+    tls: { servername: smtpHost },
     auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD },
   });
 
