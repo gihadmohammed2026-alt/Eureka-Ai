@@ -20,6 +20,7 @@ function GoogleIcon() {
 }
 
 type Mode = 'signin' | 'register';
+const GOOGLE_SIGN_IN_ENABLED: boolean = false;
 
 const OAUTH_ERROR_MESSAGES: Record<string, string> = {
   domain: "That Google account isn't a @eureka-digital.co.uk address.",
@@ -107,6 +108,7 @@ export default function LoginPage() {
           </p>
         )}
 
+        {GOOGLE_SIGN_IN_ENABLED ? <>
         <Button onClick={handleGoogleSignIn} disabled={signingIn} variant="outline" className="w-full gap-2">
           <GoogleIcon />
           {signingIn ? 'Redirecting…' : 'Continue with Google'}
@@ -115,6 +117,7 @@ export default function LoginPage() {
         <div className="flex items-center gap-3 text-[11px] uppercase text-muted-foreground">
           <span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" />
         </div>
+        </> : null}
 
         <div className="grid grid-cols-2 gap-1 rounded-md border bg-background p-1 text-sm">
           <button type="button" onClick={() => switchMode('signin')} className={cn('rounded px-3 py-1.5 font-medium transition-colors', mode === 'signin' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground')}>
