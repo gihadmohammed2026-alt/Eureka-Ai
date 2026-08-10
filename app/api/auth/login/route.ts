@@ -12,6 +12,9 @@ const requestSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  if (process.env.PASSWORD_AUTH_ENABLED !== 'true') {
+    return NextResponse.json({ error: 'Password sign-in is disabled. Use a magic link.' }, { status: 410 });
+  }
   if (!isAuthConfigured()) {
     return NextResponse.json({ error: 'Login is not configured on this server.' }, { status: 503 });
   }

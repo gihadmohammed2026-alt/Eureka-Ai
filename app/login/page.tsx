@@ -2,94 +2,43 @@
 
 import * as React from 'react';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
 import { isAllowedEmail } from '@/lib/auth/domain';
 
-function GoogleIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
-      <path fill="#4285F4" d="M23.52 12.27c0-.85-.08-1.67-.22-2.45H12v4.64h6.47a5.54 5.54 0 0 1-2.4 3.64v3h3.88c2.27-2.09 3.57-5.17 3.57-8.83Z" />
-      <path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.95-2.9l-3.88-3c-1.08.72-2.46 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.96H1.26v3.1A12 12 0 0 0 12 24Z" />
-      <path fill="#FBBC05" d="M5.27 14.29a7.2 7.2 0 0 1 0-4.58v-3.1H1.26a12 12 0 0 0 0 10.78l4.01-3.1Z" />
-      <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.6 4.59 1.79l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.26 6.61l4.01 3.1C6.22 6.86 8.87 4.75 12 4.75Z" />
-    </svg>
-  );
-}
-
-type Mode = 'signin' | 'register';
-const GOOGLE_SIGN_IN_ENABLED: boolean = false;
-
-const OAUTH_ERROR_MESSAGES: Record<string, string> = {
-  domain: "That Google account isn't a @eureka-digital.co.uk address.",
-  auth: 'Sign-in failed. Please try again.',
-  google_not_configured: 'Google sign-in is not set up on this server yet.',
-};
-
 export default function LoginPage() {
-  const router = useRouter();
-  const [oauthError, setOauthError] = React.useState<string | null>(null);
-  const [signingIn, setSigningIn] = React.useState(false);
-
-  const [mode, setMode] = React.useState<Mode>('signin');
   const [email, setEmail] = React.useState('');
-  const [password, setPassword] = React.useState('');
-  const [confirmPassword, setConfirmPassword] = React.useState('');
-  const [formError, setFormError] = React.useState<string | null>(null);
-  const [formLoading, setFormLoading] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [loading, setLoading] = React.useState(false);
+  const [sent, setSent] = React.useState(false);
 
   React.useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    setOauthError(params.get('error'));
+    const reason = new URLSearchParams(window.location.search).get('error');
+    if (reason === 'magic_link_invalid') setError('This sign-in link is invalid or has expired. Request a new one.');
   }, []);
 
-  const handleGoogleSignIn = () => {
-    setSigningIn(true);
-    router.push('/api/auth/google');
-  };
-
-  const switchMode = (next: Mode) => {
-    setMode(next);
-    setFormError(null);
-  };
-
-  const handleEmailAuth = async (event: React.FormEvent) => {
+  const requestMagicLink = async (event: React.FormEvent) => {
     event.preventDefault();
-    setFormError(null);
-
+    setError(null);
+    setSent(false);
     if (!isAllowedEmail(email)) {
-      setFormError('Only @eureka-digital.co.uk email addresses are allowed.');
+      setError('Only @eureka-digital.co.uk email addresses are allowed.');
       return;
     }
-    if (password.length < 8) {
-      setFormError('Password must be at least 8 characters.');
-      return;
-    }
-    if (mode === 'register' && password !== confirmPassword) {
-      setFormError('Passwords do not match.');
-      return;
-    }
-
-    setFormLoading(true);
+    setLoading(true);
     try {
-      const response = await fetch(mode === 'register' ? '/api/auth/register' : '/api/auth/login', {
+      const response = await fetch('/api/auth/magic-link', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email }),
       });
       const body = await response.json().catch(() => null) as { error?: string } | null;
-      if (!response.ok) {
-        setFormError(body?.error ?? 'Something went wrong. Please try again.');
-        return;
-      }
-      router.push('/');
-      router.refresh();
-    } catch {
-      setFormError('Could not reach the server. Please try again.');
+      if (!response.ok) throw new Error(body?.error ?? 'Could not send the sign-in link.');
+      setSent(true);
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'Could not reach the server.');
     } finally {
-      setFormLoading(false);
+      setLoading(false);
     }
   };
 
@@ -99,55 +48,27 @@ export default function LoginPage() {
         <div className="text-center">
           <Image src="/brand/reeka-logo.png" alt="Reeka AI" width={48} height={48} className="mx-auto rounded-md object-contain" priority />
           <h1 className="mt-3 text-xl font-semibold">Sign in to Reeka AI</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Restricted to Eureka Digital accounts.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Use your Eureka Digital work email.</p>
         </div>
 
-        {oauthError && OAUTH_ERROR_MESSAGES[oauthError] && (
-          <p className="rounded-md bg-destructive/10 p-3 text-center text-sm text-destructive">
-            {OAUTH_ERROR_MESSAGES[oauthError]}
-          </p>
-        )}
+        {sent ? (
+          <div className="rounded-md border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm">
+            <p className="font-medium text-emerald-700 dark:text-emerald-400">Check your inbox</p>
+            <p className="mt-1 text-muted-foreground">We sent a secure sign-in link to {email}. It expires in 15 minutes.</p>
+          </div>
+        ) : null}
 
-        {GOOGLE_SIGN_IN_ENABLED ? <>
-        <Button onClick={handleGoogleSignIn} disabled={signingIn} variant="outline" className="w-full gap-2">
-          <GoogleIcon />
-          {signingIn ? 'Redirecting…' : 'Continue with Google'}
-        </Button>
-
-        <div className="flex items-center gap-3 text-[11px] uppercase text-muted-foreground">
-          <span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" />
-        </div>
-        </> : null}
-
-        <div className="grid grid-cols-2 gap-1 rounded-md border bg-background p-1 text-sm">
-          <button type="button" onClick={() => switchMode('signin')} className={cn('rounded px-3 py-1.5 font-medium transition-colors', mode === 'signin' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground')}>
-            Sign in
-          </button>
-          <button type="button" onClick={() => switchMode('register')} className={cn('rounded px-3 py-1.5 font-medium transition-colors', mode === 'register' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground')}>
-            Create account
-          </button>
-        </div>
-
-        <form onSubmit={handleEmailAuth} className="space-y-3">
+        <form onSubmit={requestMagicLink} className="space-y-3">
           <div>
             <label className="mb-1 block text-xs font-medium text-muted-foreground">Work email</label>
-            <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@eureka-digital.co.uk" required autoComplete="email" />
+            <Input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@eureka-digital.co.uk" required autoComplete="email" />
           </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-muted-foreground">Password</label>
-            <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" required autoComplete={mode === 'register' ? 'new-password' : 'current-password'} />
-          </div>
-          {mode === 'register' && (
-            <div>
-              <label className="mb-1 block text-xs font-medium text-muted-foreground">Confirm password</label>
-              <Input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Repeat password" required autoComplete="new-password" />
-            </div>
-          )}
-          {formError && <p className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{formError}</p>}
-          <Button type="submit" disabled={formLoading} className="w-full">
-            {formLoading ? 'Please wait…' : mode === 'register' ? 'Create account' : 'Sign in'}
+          {error ? <p className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{error}</p> : null}
+          <Button type="submit" disabled={loading} className="w-full">
+            {loading ? 'Sending link...' : sent ? 'Send another link' : 'Email me a sign-in link'}
           </Button>
         </form>
+        <p className="text-center text-xs text-muted-foreground">No password required.</p>
       </div>
     </div>
   );
