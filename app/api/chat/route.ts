@@ -1,6 +1,11 @@
+import { setDefaultResultOrder } from 'node:dns';
+import { request as httpsRequest } from 'node:https';
+import { Readable } from 'node:stream';
 import { z } from 'zod';
 
 export const runtime = 'nodejs';
+
+setDefaultResultOrder('ipv4first');
 
 const requestSchema = z.object({
   modelId: z.string().min(1).max(80),
@@ -38,6 +43,9 @@ const MODEL_MAP: Record<string, string> = {
   auto: 'openrouter/auto',
 };
 
+const VISION_MODEL = 'openai/gpt-4o-mini';
+const FREE_VISION_MODEL = 'nvidia/nemotron-nano-12b-v2-vl:free';
+
 export async function POST(request: Request) {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) {
@@ -53,7 +61,7 @@ export async function POST(request: Request) {
   if (images.length && !imageConsent) {
     return Response.json({ error: 'Image analysis requires explicit consent.' }, { status: 400 });
   }
-  let model = images.length ? 'openai/gpt-4o-mini' : (MODEL_MAP[modelId] ?? 'openrouter/auto');
+  let model = images.length ? VISION_MODEL : (MODEL_MAP[modelId] ?? 'openrouter/auto');
   const userContent = images.length
     ? [
         { type: 'text', text: prompt },
@@ -66,30 +74,68 @@ export async function POST(request: Request) {
     { role: 'user', content: userContent },
   ];
 
-  const callOpenRouter = (requestedModel: string) => fetch('https://openrouter.ai/api/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-      'HTTP-Referer': process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000',
-      'X-OpenRouter-Title': 'Reeka AI',
-    },
-    body: JSON.stringify({ model: requestedModel, messages, stream: true }),
+  const requestWithNodeHttps = (requestedModel: string) => new Promise<Response>((resolve, reject) => {
+    const body = JSON.stringify({ model: requestedModel, messages, stream: true });
+    const upstreamRequest = httpsRequest('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'Content-Length': Buffer.byteLength(body),
+        'Accept-Encoding': 'identity',
+        'HTTP-Referer': process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000',
+        'X-OpenRouter-Title': 'Reeka AI',
+      },
+    }, (upstreamResponse) => {
+      const headers = new Headers();
+      for (const [name, value] of Object.entries(upstreamResponse.headers)) {
+        if (Array.isArray(value)) value.forEach((item) => headers.append(name, item));
+        else if (value !== undefined) headers.set(name, value);
+      }
+      resolve(new Response(Readable.toWeb(upstreamResponse) as ReadableStream<Uint8Array>, {
+        status: upstreamResponse.statusCode ?? 502,
+        headers,
+      }));
+    });
+    upstreamRequest.setTimeout(60_000, () => upstreamRequest.destroy(Object.assign(new Error('OpenRouter request timed out'), { code: 'ETIMEDOUT' })));
+    upstreamRequest.on('error', reject);
+    upstreamRequest.end(body);
   });
+
+  const callOpenRouter = async (requestedModel: string) => {
+    let lastError: unknown;
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      try {
+        return await requestWithNodeHttps(requestedModel);
+      } catch (error) {
+        lastError = error;
+        const cause = error instanceof Error && 'cause' in error
+          ? (error.cause as { code?: string } | undefined)
+          : undefined;
+        console.warn('OpenRouter network attempt failed', { attempt, model: requestedModel, code: cause?.code });
+        if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, attempt * 500));
+      }
+    }
+    throw lastError;
+  };
+
+  const retryModel = images.length ? FREE_VISION_MODEL : 'openrouter/free';
 
   let upstream: Response;
   try {
     upstream = await callOpenRouter(model);
 
-    if (!upstream.ok && [400, 404, 408, 429, 502, 503, 504].includes(upstream.status) && model !== 'openai/gpt-4o-mini') {
+    if (!upstream.ok && [400, 404, 408, 429, 502, 503, 504].includes(upstream.status) && model !== retryModel) {
       await upstream.body?.cancel();
-      model = 'openai/gpt-4o-mini';
+      model = retryModel;
       upstream = await callOpenRouter(model);
     }
 
-    if (upstream.status === 402 && model !== 'openrouter/free') {
+    if (upstream.status === 402 && model !== retryModel) {
       await upstream.body?.cancel();
-      model = 'openrouter/free';
+      // Keep image requests on a model with explicit vision support. The generic
+      // free router can otherwise return a successful text-only refusal.
+      model = retryModel;
       upstream = await callOpenRouter(model);
     }
   } catch (error) {

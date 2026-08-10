@@ -292,7 +292,7 @@ export function AppShell() {
     await handleDelete(activeId);
   }
 
-  async function handleSend(text: string, options?: { resumePlan?: string[]; skipClarification?: boolean; images?: ImageAttachment[]; imageConsent?: boolean }) {
+  async function handleSend(text: string, options?: { resumePlan?: string[]; skipClarification?: boolean; images?: ImageAttachment[]; imageConsent?: boolean; fileContext?: string; attachmentNames?: string[] }) {
     let convId = activeId;
     if (!convId) {
       try {
@@ -314,14 +314,14 @@ export function AppShell() {
       clarificationResolveRef.current = null;
       if (answer) text = `${text}\n\nClarification: ${answer}`;
     }
-    const promptForModel = text + memoryContext();
-    const imageNote = options?.images?.length
-      ? `\n\n[Attached image${options.images.length === 1 ? '' : 's'}: ${options.images.map((image) => image.name).join(', ')}]`
+    const promptForModel = text + (options?.fileContext ?? '') + memoryContext();
+    const attachmentNote = options?.attachmentNames?.length
+      ? `\n\n[Attached: ${options.attachmentNames.join(', ')}]`
       : '';
     const userMsg: ChatMessage = {
       id: crypto.randomUUID(),
       role: 'user',
-      content: text + imageNote,
+      content: text + attachmentNote,
       createdAt: Date.now(),
     };
     setMessages((m) => [...m, userMsg]);
@@ -504,7 +504,7 @@ export function AppShell() {
 
       await addMessage(convId!, {
         role: 'user',
-        content: text + imageNote,
+        content: text + attachmentNote,
         createdAt: userMsg.createdAt,
       });
 
@@ -913,7 +913,7 @@ function ChatView({
   messages: ChatMessage[];
   loadingMessages: boolean;
   streaming: boolean;
-  onSend: (text: string, options?: { resumePlan?: string[]; skipClarification?: boolean; images?: ImageAttachment[]; imageConsent?: boolean }) => void;
+  onSend: (text: string, options?: { resumePlan?: string[]; skipClarification?: boolean; images?: ImageAttachment[]; imageConsent?: boolean; fileContext?: string; attachmentNames?: string[] }) => void;
   hasActive: boolean;
   compareMode: boolean;
   onToggleCompare: (v: boolean) => void;

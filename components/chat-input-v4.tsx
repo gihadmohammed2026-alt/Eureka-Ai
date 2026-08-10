@@ -13,7 +13,7 @@ import { SkillPicker } from '@/components/skill-picker';
 import { CompareModelPicker, type CompareSelection } from '@/components/compare-model-picker';
 import { ACCEPTED_ATTACHMENT_EXTENSIONS, buildFileContext, isProbablyBinaryText, readFileAsDataUrl, validateLocalFile, type ImageAttachment, type LocalAttachment } from '@/lib/eureka/file-context';
 
-interface ChatInputProps { onSend: (text: string, options?: { images?: ImageAttachment[]; imageConsent?: boolean }) => void; disabled?: boolean; streaming?: boolean; compareMode?: boolean; onToggleCompare?: (value: boolean) => void; compareSelection: CompareSelection; onCompareSelectionChange: (value: CompareSelection) => void; researchMode?: boolean; onToggleResearch?: (value: boolean) => void; imageMode?: boolean; onToggleImage?: (value: boolean) => void; }
+interface ChatInputProps { onSend: (text: string, options?: { images?: ImageAttachment[]; imageConsent?: boolean; fileContext?: string; attachmentNames?: string[] }) => void; disabled?: boolean; streaming?: boolean; compareMode?: boolean; onToggleCompare?: (value: boolean) => void; compareSelection: CompareSelection; onCompareSelectionChange: (value: CompareSelection) => void; researchMode?: boolean; onToggleResearch?: (value: boolean) => void; imageMode?: boolean; onToggleImage?: (value: boolean) => void; }
 type ComposerMode = 'chat' | 'research' | 'compare' | 'image';
 const STARTERS = ['Summarize a complex topic', 'Review a product strategy', 'Write and improve code'];
 function formatBytes(bytes: number) { if (bytes < 1024) return `${bytes} B`; if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`; return `${(bytes / (1024 * 1024)).toFixed(1)} MB`; }
@@ -34,7 +34,12 @@ export function ChatInput({ onSend, disabled, streaming, compareMode, onToggleCo
     const images = files.filter((file) => file.kind === 'image').map((file) => ({ name: file.name, type: file.type, dataUrl: file.content }));
     if (images.length && mode !== 'chat') { toast.error('Image analysis is available in Chat mode only'); return; }
     if (images.length && !window.confirm('Send the selected images to OpenRouter for AI analysis? Do not continue with confidential or sensitive images.')) return;
-    onSend(`${prompt}${buildFileContext(prompt, files)}`, { images, imageConsent: images.length > 0 });
+    onSend(prompt, {
+      images,
+      imageConsent: images.length > 0,
+      fileContext: buildFileContext(prompt, files),
+      attachmentNames: files.map((file) => file.name),
+    });
     setValue(''); setFiles([]); if (fileInputRef.current) fileInputRef.current.value = '';
   };
   const handleFiles = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -44,6 +49,15 @@ export function ChatInput({ onSend, disabled, streaming, compareMode, onToggleCo
       const validation = validateLocalFile(file);
       if (!validation.ok) { toast.error(`${file.name}: ${validation.error}`); continue; }
       try {
+        if (validation.kind === 'document') {
+          const body = new FormData();
+          body.append('file', file);
+          const response = await fetch('/api/files/extract', { method: 'POST', body });
+          const result = await response.json().catch(() => null) as { text?: string; error?: string } | null;
+          if (!response.ok || !result?.text) throw new Error(result?.error ?? 'Could not extract document text');
+          accepted.push({ id: crypto.randomUUID(), name: file.name, size: file.size, type: file.type, kind: 'text', content: result.text });
+          continue;
+        }
         if (validation.kind === 'image') {
           const imageCount = files.filter((item) => item.kind === 'image').length + accepted.filter((item) => item.kind === 'image').length;
           if (imageCount >= 4) { toast.error('You can attach up to 4 images'); continue; }
@@ -54,9 +68,9 @@ export function ChatInput({ onSend, disabled, streaming, compareMode, onToggleCo
         if (isProbablyBinaryText(content)) { toast.error(`${file.name}: Binary files are not supported`); continue; }
         accepted.push({ id: crypto.randomUUID(), name: file.name, size: file.size, type: file.type, kind: 'text', content });
       }
-      catch { toast.error(`Could not read ${file.name}`); }
+      catch (error) { toast.error(`${file.name}: ${error instanceof Error ? error.message : 'Could not read file'}`); }
     }
-    setFiles((current) => [...current, ...accepted]); setReadingFiles(false); event.target.value = '';
+    setFiles(accepted); setReadingFiles(false); event.target.value = '';
   };
   React.useEffect(() => { const textarea = textareaRef.current; if (!textarea) return; textarea.style.height = 'auto'; textarea.style.height = `${Math.min(textarea.scrollHeight, 180)}px`; }, [value]);
   const canSend = (value.trim().length > 0 || files.length > 0) && !readingFiles;
@@ -84,7 +98,7 @@ export function ChatInput({ onSend, disabled, streaming, compareMode, onToggleCo
         <div className="ml-auto flex min-w-0 items-center gap-1.5">{compareMode ? <CompareModelPicker value={compareSelection} enabled disabled={disabled} onChange={onCompareSelectionChange} onEnabledChange={(enabled) => { if (!enabled) selectMode('chat'); }} /> : null}<Tooltip><TooltipTrigger asChild><Button type="button" size="icon" className="h-9 w-9 shrink-0 rounded-md" onClick={handleSend} disabled={disabled || !canSend} aria-label="Send message">{streaming ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}</Button></TooltipTrigger><TooltipContent>Send message</TooltipContent></Tooltip></div>
       </div>
     </div>
-    <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground"><span>{files.length ? 'Attachments are ready to send.' : 'Attach images, text, or code up to 2 MB.'}</span>{estimatedTokens ? <span>~{estimatedTokens.toLocaleString()} text tokens</span> : null}<span>Review important information.</span></div>
+    <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground"><span>{files.length ? 'Attachments are ready to send.' : 'Attach PDF, Word, Excel, images, text, or code.'}</span>{estimatedTokens ? <span>~{estimatedTokens.toLocaleString()} text tokens</span> : null}<span>Documents up to 10 MB.</span></div>
   </div>;
 }
 function ModeButton({ active, icon, label, onClick, disabled }: { active: boolean; icon: React.ReactNode; label: string; onClick: () => void; disabled?: boolean }) { return <button type="button" aria-pressed={active} disabled={disabled} onClick={onClick} className={cn('flex h-7 items-center justify-center gap-1.5 rounded px-2 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50', active && 'bg-primary/10 text-primary shadow-sm ring-1 ring-primary/20')}>{icon}<span>{label}</span></button>; }

@@ -1,5 +1,8 @@
 const { createServer } = require('http');
+const { setDefaultResultOrder } = require('dns');
 const next = require('next');
+
+setDefaultResultOrder('ipv4first');
 
 const dev = process.env.NODE_ENV !== 'production';
 const hostname = process.env.HOSTNAME || '0.0.0.0';

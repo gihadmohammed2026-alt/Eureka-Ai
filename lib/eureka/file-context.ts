@@ -1,6 +1,7 @@
 export const ACCEPTED_TEXT_EXTENSIONS = ['txt', 'md', 'csv', 'json', 'xml', 'yaml', 'yml', 'log', 'env', 'js', 'jsx', 'ts', 'tsx', 'html', 'css', 'py', 'java', 'c', 'cpp', 'h', 'hpp', 'cs', 'go', 'rs', 'rb', 'php', 'sql', 'sh', 'ps1'] as const;
 export const ACCEPTED_IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp', 'gif'] as const;
-export const ACCEPTED_ATTACHMENT_EXTENSIONS = [...ACCEPTED_TEXT_EXTENSIONS, ...ACCEPTED_IMAGE_EXTENSIONS] as const;
+export const ACCEPTED_DOCUMENT_EXTENSIONS = ['pdf', 'docx', 'xlsx', 'xls'] as const;
+export const ACCEPTED_ATTACHMENT_EXTENSIONS = [...ACCEPTED_TEXT_EXTENSIONS, ...ACCEPTED_IMAGE_EXTENSIONS, ...ACCEPTED_DOCUMENT_EXTENSIONS] as const;
 
 const IMAGE_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
 const TEXT_MIME_TYPES = new Set(['application/json', 'application/ld+json', 'application/javascript', 'application/xml', 'application/x-yaml']);
@@ -8,10 +9,13 @@ const TEXT_MIME_TYPES = new Set(['application/json', 'application/ld+json', 'app
 export interface ImageAttachment { name: string; type: string; dataUrl: string; }
 export interface LocalAttachment { id: string; name: string; size: number; type: string; kind: 'text' | 'image'; content: string; }
 export interface FileChunk { fileName: string; index: number; text: string; score: number; }
-export function validateLocalFile(file: { name: string; type: string; size: number }, maxBytes = 2 * 1024 * 1024) {
+export function validateLocalFile(file: { name: string; type: string; size: number }) {
   const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
   if (file.size <= 0) return { ok: false as const, error: 'The file is empty' };
-  if (file.size > maxBytes) return { ok: false as const, error: 'File exceeds the 2 MB limit' };
+  const isDocument = ACCEPTED_DOCUMENT_EXTENSIONS.includes(extension as (typeof ACCEPTED_DOCUMENT_EXTENSIONS)[number]);
+  const maxBytes = isDocument ? 10 * 1024 * 1024 : 2 * 1024 * 1024;
+  if (file.size > maxBytes) return { ok: false as const, error: `File exceeds the ${isDocument ? 10 : 2} MB limit` };
+  if (isDocument) return { ok: true as const, extension, kind: 'document' as const };
   const isImageExtension = ACCEPTED_IMAGE_EXTENSIONS.includes(extension as (typeof ACCEPTED_IMAGE_EXTENSIONS)[number]);
   const isImageMime = IMAGE_MIME_TYPES.has(file.type);
   if (isImageExtension || isImageMime) {
