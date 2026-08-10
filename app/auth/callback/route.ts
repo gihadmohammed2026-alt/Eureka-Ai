@@ -2,11 +2,13 @@ import { NextResponse } from 'next/server';
 import { exchangeGoogleCode } from '@/lib/auth/google';
 import { isAllowedEmail } from '@/lib/auth/domain';
 import { createSessionToken, SESSION_COOKIE_NAME } from '@/lib/auth/session';
+import { getPublicOrigin } from '@/lib/auth/origin';
 
 export const runtime = 'nodejs';
 
 export async function GET(request: Request) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams } = new URL(request.url);
+  const origin = getPublicOrigin(request);
   const code = searchParams.get('code');
   if (!code) {
     return NextResponse.redirect(`${origin}/login?error=auth`);
