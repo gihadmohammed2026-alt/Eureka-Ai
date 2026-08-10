@@ -1,0 +1,72 @@
+name: Deploy to cPanel
+
+on:
+  push:
+    branches:
+      - agent/eureka-ui-redesign
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reeka-cpanel-production
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Validate application
+        run: npm run typecheck
+
+      - name: Build production application
+        env:
+          NEXT_PUBLIC_APP_URL: https://reeka.eureka.digital
+        run: npm run build
+
+      - name: Keep production dependencies only
+        run: npm prune --omit=dev --no-audit --no-fund
+
+      - name: Create deployment archive
+        run: tar -czf reeka-deploy.tar.gz .next public node_modules package.json package-lock.json server.js next.config.js
+
+      - name: Configure SSH
+        env:
+          CPANEL_SSH_KEY: ${{ secrets.CPANEL_SSH_KEY }}
+          CPANEL_KNOWN_HOSTS: ${{ secrets.CPANEL_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$CPANEL_SSH_KEY" > ~/.ssh/cpanel_key
+          chmod 600 ~/.ssh/cpanel_key
+          printf '%s\n' "$CPANEL_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Upload production archive
+        env:
+          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
+          CPANEL_PORT: ${{ secrets.CPANEL_PORT }}
+        run: scp -i ~/.ssh/cpanel_key -P "${CPANEL_PORT:-22}" reeka-deploy.tar.gz "eureka@${CPANEL_HOST}:/home/eureka/reeka-deploy.tar.gz"
+
+      - name: Activate deployment
+        env:
+          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
+          CPANEL_PORT: ${{ secrets.CPANEL_PORT }}
+        run: |
+          ssh -i ~/.ssh/cpanel_key -p "${CPANEL_PORT:-22}" "eureka@${CPANEL_HOST}" \
+            'set -e; cd /home/eureka/reeka.eureka.digital; tar -xzf /home/eureka/reeka-deploy.tar.gz; rm -f /home/eureka/reeka-deploy.tar.gz; mkdir -p tmp; touch tmp/restart.txt'
