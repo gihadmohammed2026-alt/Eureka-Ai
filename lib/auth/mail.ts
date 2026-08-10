@@ -2,24 +2,19 @@ import { resolve4 } from 'node:dns/promises';
 import nodemailer from 'nodemailer';
 
 export function isMailConfigured() {
+  if (process.env.MAIL_TRANSPORT === 'sendmail') return Boolean(process.env.SMTP_FROM);
   return Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASSWORD && process.env.SMTP_FROM);
 }
 
 export async function sendMagicLink(email: string, link: string) {
   if (!isMailConfigured()) throw new Error('Email delivery is not configured');
-  const port = Number(process.env.SMTP_PORT || 465);
-  const smtpHost = process.env.SMTP_HOST!;
-  const [smtpAddress] = await resolve4(smtpHost);
-  if (!smtpAddress) throw new Error('The SMTP server has no IPv4 address');
-  const transporter = nodemailer.createTransport({
-    host: smtpAddress,
-    port,
-    secure: process.env.SMTP_SECURE ? process.env.SMTP_SECURE === 'true' : port === 465,
-    connectionTimeout: 15_000,
-    greetingTimeout: 15_000,
-    tls: { servername: smtpHost },
-    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD },
-  });
+  const transporter = process.env.MAIL_TRANSPORT === 'sendmail'
+    ? nodemailer.createTransport({
+        sendmail: true,
+        newline: 'unix',
+        path: process.env.SENDMAIL_PATH || '/usr/sbin/sendmail',
+      })
+    : await createSmtpTransport();
 
   await transporter.sendMail({
     from: process.env.SMTP_FROM,
@@ -27,5 +22,21 @@ export async function sendMagicLink(email: string, link: string) {
     subject: 'Sign in to Reeka AI',
     text: `Use this secure link to sign in to Reeka AI:\n\n${link}\n\nThis link expires in 15 minutes. If you did not request it, ignore this email.`,
     html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#171717"><h2>Sign in to Reeka AI</h2><p>Use the button below to securely sign in. This link expires in 15 minutes.</p><p style="margin:28px 0"><a href="${link}" style="background:#f15a29;color:#fff;padding:12px 18px;text-decoration:none;border-radius:6px;font-weight:600">Sign in to Reeka AI</a></p><p style="font-size:13px;color:#666">If you did not request this email, you can safely ignore it.</p></div>`,
+  });
+}
+
+async function createSmtpTransport() {
+  const port = Number(process.env.SMTP_PORT || 465);
+  const smtpHost = process.env.SMTP_HOST!;
+  const [smtpAddress] = await resolve4(smtpHost);
+  if (!smtpAddress) throw new Error('The SMTP server has no IPv4 address');
+  return nodemailer.createTransport({
+    host: smtpAddress,
+    port,
+    secure: process.env.SMTP_SECURE ? process.env.SMTP_SECURE === 'true' : port === 465,
+    connectionTimeout: 15_000,
+    greetingTimeout: 15_000,
+    tls: { servername: smtpHost },
+    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD },
   });
 }
