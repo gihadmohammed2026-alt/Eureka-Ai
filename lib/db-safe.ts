@@ -1,5 +1,6 @@
 'use client';
 
+import { toast } from 'sonner';
 import * as remote from './db';
 import { isSupabaseConfigured } from './supabase';
 import type { ChatMessage, OrchestratorTrace } from './eureka/types';
@@ -62,8 +63,32 @@ function read<T>(key: string, fallback: T): T {
   }
 }
 
+function isQuotaExceeded(error: unknown): boolean {
+  return error instanceof DOMException && (error.name === 'QuotaExceededError' || error.code === 22 || error.code === 1014);
+}
+
+// Local storage (used only when Supabase isn't configured) has a hard ~5-10MB
+// cap per origin, and generated images embedded as base64 in message content
+// can be over 1MB each. Rather than let a full quota permanently break every
+// future save, evict the oldest messages and retry until it fits.
 function write<T>(key: string, value: T) {
-  window.localStorage.setItem(getOwnedStorageKey(key), JSON.stringify(value));
+  const storageKey = getOwnedStorageKey(key);
+  let payload = value;
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(payload));
+      if (payload !== value) toast.warning('Local storage was full, so some older messages were removed to make room.');
+      return;
+    } catch (error) {
+      if (!isQuotaExceeded(error)) throw error;
+      if (key !== KEYS.messages || !Array.isArray(payload) || payload.length <= 1) {
+        throw new Error('Local storage is full. Delete old conversations, avoid attaching large images, or connect Supabase for persistent storage.');
+      }
+      const items = payload as unknown as LocalMessage[];
+      payload = items.slice(Math.ceil(items.length / 2)) as unknown as T;
+    }
+  }
+  throw new Error('Local storage is full. Delete old conversations, avoid attaching large images, or connect Supabase for persistent storage.');
 }
 
 function configured() {
