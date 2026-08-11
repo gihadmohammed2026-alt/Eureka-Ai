@@ -20,60 +20,80 @@ export async function POST(request: Request) {
   }
 
   let upstream: Response;
-  try {
-    upstream = await fetch('https://openrouter.ai/api/v1/images', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-        'HTTP-Referer': process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000',
-        'X-OpenRouter-Title': 'Reeka AI',
-      },
-      body: JSON.stringify({
-        model: IMAGE_MODEL,
-        prompt: parsed.data.prompt,
-        n: 1,
-        output_format: 'png',
-      }),
-    });
-  } catch {
-    return Response.json(
-      { error: 'Unable to connect to OpenRouter. Check your network and try again.' },
-      { status: 502 }
-    );
-  }
+  let attempt = 0;
+  const maxAttempts = 3;
 
-  if (!upstream.ok) {
-    const details = await upstream.json().catch(() => null) as { error?: { message?: string } } | null;
-    const upstreamMessage = details?.error?.message ?? '';
-    if (upstream.status === 402 || /insufficient credits|never purchased credits/i.test(upstreamMessage)) {
-      return Response.json(
-        {
-          code: 'insufficient_credits',
-          error: 'Image generation requires OpenRouter credits for the account linked to this API key.',
-          creditsUrl: 'https://openrouter.ai/settings/credits',
+  while (true) {
+    attempt += 1;
+    try {
+      upstream = await fetch('https://openrouter.ai/api/v1/images', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+          'HTTP-Referer': process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000',
+          'X-OpenRouter-Title': 'Reeka AI',
         },
-        { status: 402 }
+        body: JSON.stringify({
+          model: IMAGE_MODEL,
+          prompt: parsed.data.prompt,
+          n: 1,
+          output_format: 'png',
+        }),
+      });
+    } catch {
+      return Response.json(
+        { error: 'Unable to connect to OpenRouter. Check your network and try again.' },
+        { status: 502 }
       );
     }
-    return Response.json(
-      { code: 'provider_error', error: upstreamMessage || `Image generation failed (${upstream.status})` },
-      { status: upstream.status || 502 }
-    );
+
+    if (!upstream.ok) {
+      const details = await upstream.json().catch(() => null) as { error?: { message?: string } } | null;
+      const upstreamMessage = details?.error?.message ?? '';
+      if (upstream.status === 402 || /insufficient credits|never purchased credits/i.test(upstreamMessage)) {
+        return Response.json(
+          {
+            code: 'insufficient_credits',
+            error: 'Image generation requires OpenRouter credits for the account linked to this API key.',
+            creditsUrl: 'https://openrouter.ai/settings/credits',
+          },
+          { status: 402 }
+        );
+      }
+      // Gemini occasionally completes normally (finish_reason: STOP) without
+      // actually emitting image data, often for prompts naming a real person.
+      // This is intermittent, so a retry frequently succeeds.
+      const isEmptyGeneration = /no image data|finish_reason/i.test(upstreamMessage);
+      if (isEmptyGeneration && attempt < maxAttempts) continue;
+      return Response.json(
+        {
+          code: 'provider_error',
+          error: isEmptyGeneration
+            ? 'The image model declined to generate this image after several attempts. This often happens when the prompt names a real or specific person — try describing a fictional or generic character instead.'
+            : upstreamMessage || `Image generation failed (${upstream.status})`,
+        },
+        { status: upstream.status || 502 }
+      );
+    }
+
+    const body = await upstream.json().catch(() => null) as {
+      data?: Array<{ b64_json?: string; media_type?: string }>;
+      usage?: { cost?: number };
+    } | null;
+
+    const images = (body?.data ?? [])
+      .filter((item): item is { b64_json: string; media_type?: string } => Boolean(item.b64_json))
+      .map((item) => `data:${item.media_type ?? 'image/png'};base64,${item.b64_json}`);
+
+    if (!images.length) {
+      if (attempt < maxAttempts) continue;
+      return Response.json(
+        { error: 'The image model declined to generate this image after several attempts. Try rephrasing your description.' },
+        { status: 502 }
+      );
+    }
+
+    return Response.json({ images, cost: body?.usage?.cost ?? 0, model: IMAGE_MODEL });
   }
-
-  const body = await upstream.json().catch(() => null) as {
-    data?: Array<{ b64_json?: string; media_type?: string }>;
-    usage?: { cost?: number };
-  } | null;
-
-  const images = (body?.data ?? [])
-    .filter((item): item is { b64_json: string; media_type?: string } => Boolean(item.b64_json))
-    .map((item) => `data:${item.media_type ?? 'image/png'};base64,${item.b64_json}`);
-
-  if (!images.length) {
-    return Response.json({ error: 'OpenRouter returned no image' }, { status: 502 });
-  }
-
-  return Response.json({ images, cost: body?.usage?.cost ?? 0, model: IMAGE_MODEL });
 }
