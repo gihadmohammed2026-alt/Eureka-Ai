@@ -34,18 +34,18 @@ export async function generateResponse(
   onChunk: (chunk: string) => void
 ): Promise<RespondResult> {
   try {
-    const response = await fetch('/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        modelId: input.model.id,
-        systemInstruction: input.systemInstruction,
-        prompt: input.optimizedPrompt,
-        context: input.context,
-        images: input.images,
-        imageConsent: input.imageConsent,
-      }),
-    });
+    const form = new FormData();
+    form.set('modelId', input.model.id);
+    form.set('systemInstruction', input.systemInstruction);
+    form.set('prompt', input.optimizedPrompt);
+    form.set('context', JSON.stringify(input.context));
+    form.set('imageConsent', String(Boolean(input.imageConsent)));
+    for (const image of input.images ?? []) {
+      const blob = await (await fetch(image.dataUrl)).blob();
+      form.append('images', blob, image.name);
+    }
+
+    const response = await fetch('/api/chat', { method: 'POST', body: form });
 
     if (!response.ok || !response.body) {
       const details = await response.json().catch(() => null) as { error?: string } | null;

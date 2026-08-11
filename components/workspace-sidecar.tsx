@@ -42,7 +42,12 @@ export function WorkspaceSidecar({ artifact, sources, steps, onRetry, onRunResea
     if (!draft.trim()) return;
     toast.loading('Improving report...', { id: 'report-improve' });
     try {
-      const response = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ modelId: 'auto', systemInstruction: 'You are a professional report editor. Return only the revised Markdown report.', prompt: `${instruction}\n\n${draft}`, context: [] }) });
+      const form = new FormData();
+      form.set('modelId', 'auto');
+      form.set('systemInstruction', 'You are a professional report editor. Return only the revised Markdown report.');
+      form.set('prompt', `${instruction}\n\n${draft}`);
+      form.set('context', '[]');
+      const response = await fetch('/api/chat', { method: 'POST', body: form });
       if (!response.ok) throw new Error('Report improvement failed');
       setDraft(await response.text());
       toast.success('Report updated', { id: 'report-improve' });

@@ -7,7 +7,7 @@ export const runtime = 'nodejs';
 
 setDefaultResultOrder('ipv4first');
 
-const requestSchema = z.object({
+const fieldsSchema = z.object({
   modelId: z.string().min(1).max(80),
   systemInstruction: z.string().max(12_000),
   prompt: z.string().min(1).max(200_000),
@@ -15,16 +15,17 @@ const requestSchema = z.object({
     role: z.enum(['user', 'assistant', 'system']),
     content: z.string().max(50_000),
   })).max(40),
-  images: z.array(z.object({
-    name: z.string().min(1).max(255),
-    type: z.enum(['image/png', 'image/jpeg', 'image/webp', 'image/gif']),
-    dataUrl: z.string().max(3_000_000).refine(
-      (value) => /^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=\s]+$/i.test(value),
-      'Invalid image data'
-    ),
-  })).max(4).optional().default([]),
   imageConsent: z.boolean().optional().default(false),
 });
+
+const ALLOWED_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
+const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
+const MAX_IMAGES = 4;
+
+async function fileToDataUrl(file: File): Promise<string> {
+  const buffer = Buffer.from(await file.arrayBuffer());
+  return `data:${file.type};base64,${buffer.toString('base64')}`;
+}
 
 const MODEL_MAP: Record<string, string> = {
   'gpt-4o': '~openai/gpt-latest',
@@ -52,20 +53,43 @@ export async function POST(request: Request) {
     return Response.json({ error: 'OpenRouter is not configured' }, { status: 503 });
   }
 
-  const parsed = requestSchema.safeParse(await request.json().catch(() => null));
+  const form = await request.formData().catch(() => null);
+  if (!form) {
+    return Response.json({ error: 'Invalid chat request' }, { status: 400 });
+  }
+
+  let contextValue: unknown;
+  try {
+    contextValue = JSON.parse(String(form.get('context') ?? '[]'));
+  } catch {
+    return Response.json({ error: 'Invalid chat request' }, { status: 400 });
+  }
+
+  const parsed = fieldsSchema.safeParse({
+    modelId: form.get('modelId'),
+    systemInstruction: form.get('systemInstruction'),
+    prompt: form.get('prompt'),
+    context: contextValue,
+    imageConsent: form.get('imageConsent') === 'true',
+  });
   if (!parsed.success) {
     return Response.json({ error: 'Invalid chat request' }, { status: 400 });
   }
 
-  const { modelId, systemInstruction, prompt, context, images, imageConsent } = parsed.data;
-  if (images.length && !imageConsent) {
+  const imageFiles = form.getAll('images').filter((entry): entry is File => entry instanceof File);
+  if (imageFiles.length > MAX_IMAGES || imageFiles.some((file) => !ALLOWED_IMAGE_TYPES.has(file.type) || file.size > MAX_IMAGE_BYTES)) {
+    return Response.json({ error: 'Invalid image attachment' }, { status: 400 });
+  }
+
+  const { modelId, systemInstruction, prompt, context, imageConsent } = parsed.data;
+  if (imageFiles.length && !imageConsent) {
     return Response.json({ error: 'Image analysis requires explicit consent.' }, { status: 400 });
   }
-  let model = images.length ? VISION_MODEL : (MODEL_MAP[modelId] ?? 'openrouter/auto');
-  const userContent = images.length
+  let model = imageFiles.length ? VISION_MODEL : (MODEL_MAP[modelId] ?? 'openrouter/auto');
+  const userContent = imageFiles.length
     ? [
         { type: 'text', text: prompt },
-        ...images.map((image) => ({ type: 'image_url', image_url: { url: image.dataUrl } })),
+        ...(await Promise.all(imageFiles.map(async (file) => ({ type: 'image_url', image_url: { url: await fileToDataUrl(file) } })))),
       ]
     : prompt;
   const messages = [
@@ -128,7 +152,7 @@ export async function POST(request: Request) {
     throw lastError;
   };
 
-  const retryModel = images.length ? FREE_VISION_MODEL : 'openrouter/free';
+  const retryModel = imageFiles.length ? FREE_VISION_MODEL : 'openrouter/free';
 
   let upstream: Response;
   try {
