@@ -1,3 +1,12 @@
+const IMAGE_NOUN = /\b(image|picture|photo|illustration|drawing|artwork|wallpaper|logo|icon|avatar|graphic)\b/i;
+const GENERATION_VERB = /\b(generate|create|draw|make|design|paint|render)\b/i;
+const GIVE_ME_PHRASE = /\b(give|show)\s+me\b/i;
+
+export function looksLikeImageGenerationRequest(text: string): boolean {
+  if (!IMAGE_NOUN.test(text)) return false;
+  return GENERATION_VERB.test(text) || GIVE_ME_PHRASE.test(text);
+}
+
 export interface GenerateImageResult {
   images: string[];
   cost: number;

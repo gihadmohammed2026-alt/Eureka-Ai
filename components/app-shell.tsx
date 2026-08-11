@@ -19,7 +19,7 @@ import { SettingsView } from '@/components/settings-view';
 import { toast } from 'sonner';
 import type { ChatMessage } from '@/lib/eureka/types';
 import { orchestrate } from '@/lib/eureka/orchestrator';
-import { generateImage, ImageGenerationError } from '@/lib/eureka/image';
+import { generateImage, ImageGenerationError, looksLikeImageGenerationRequest } from '@/lib/eureka/image';
 import {
   createConversation,
   listConversations,
@@ -104,21 +104,26 @@ export function AppShell() {
     async function initializeUserData() {
       try {
         const response = await fetch('/api/auth/me', { cache: 'no-store' });
-        const body = await response.json() as { email?: string | null };
-        if (!response.ok || !body.email) {
+        const body = await response.json() as { email?: string | null; demoMode?: boolean };
+        if (!response.ok && !body.demoMode) {
+          window.location.replace('/login');
+          return;
+        }
+        if (!body.email && !body.demoMode) {
           window.location.replace('/login');
           return;
         }
         if (cancelled) return;
 
-        setStorageOwner(body.email);
-        setUserEmail(body.email);
+        const owner = body.email ?? 'local-demo';
+        setStorageOwner(owner);
+        setUserEmail(body.email ?? null);
         await refreshConversations();
         if (cancelled) return;
         setUserDataReady(true);
         setSavedResearch(getSavedResearchRun());
 
-        const compareKey = `eureka-compare-models:${encodeURIComponent(body.email.toLowerCase())}`;
+        const compareKey = `eureka-compare-models:${encodeURIComponent(owner.toLowerCase())}`;
         const savedPair = window.localStorage.getItem(compareKey);
         if (savedPair) {
           try {
@@ -339,7 +344,11 @@ export function AppShell() {
     setResearchSteps([]);
     setResearchResult(null);
 
-    if (imageMode) {
+    const wantsGeneratedImage = imageMode || (
+      !researchMode && !compareMode && !options?.images?.length && looksLikeImageGenerationRequest(text)
+    );
+
+    if (wantsGeneratedImage) {
       const assistantId = crypto.randomUUID();
       setMessages((m) => [...m, { id: assistantId, role: 'assistant', content: '', createdAt: Date.now() }]);
       try {
