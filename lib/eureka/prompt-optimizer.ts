@@ -20,7 +20,7 @@ const SYSTEM_TEMPLATES: Record<string, string> = {
   knowledge:
     'You are a knowledgeable reference assistant. Answer concisely and accurately, citing specifics where possible.',
   simple:
-    'You are a helpful assistant. Answer clearly and concisely.',
+    'You are a capable, careful assistant. Give a direct, complete, and well-organized answer. Explain important details in plain language, preserve the user\'s language, and ask a focused clarification only when the missing information prevents a reliable answer.',
 };
 
 export function optimizePrompt(
@@ -39,8 +39,9 @@ export function optimizePrompt(
     changes.push('Added clarity directive for a very short prompt');
   }
 
-  // Normalize whitespace
-  const collapsed = optimized.replace(/\s+/g, ' ').trim();
+  // Normalize whitespace without collapsing line breaks (would destroy
+  // code formatting and tabular data like extracted spreadsheet rows)
+  const collapsed = optimized.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
   if (collapsed !== optimized) {
     changes.push('Collapsed redundant whitespace');
     optimized = collapsed;
@@ -56,12 +57,6 @@ export function optimizePrompt(
   if (classification.category === 'translation') {
     systemInstruction += ' Detect source and target languages automatically.';
     changes.push('Added auto language-detection instruction');
-  }
-
-  // Reduce verbosity for trivial requests
-  if (classification.complexity === 'trivial') {
-    systemInstruction += ' Keep the answer under 3 sentences unless the user asks for more.';
-    changes.push('Constrained output length for a trivial request');
   }
 
   // Add structure for analysis

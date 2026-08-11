@@ -27,12 +27,12 @@ const requestSchema = z.object({
 });
 
 const MODEL_MAP: Record<string, string> = {
-  'gpt-4o': 'openai/gpt-4o',
-  'gpt-4o-mini': 'openai/gpt-4o-mini',
+  'gpt-4o': '~openai/gpt-latest',
+  'gpt-4o-mini': '~openai/gpt-latest',
   'claude-3-5-sonnet': '~anthropic/claude-sonnet-latest',
   'claude-3-haiku': '~anthropic/claude-haiku-latest',
-  'gemini-1.5-flash': 'google/gemini-2.5-flash',
-  'gemini-1.5-pro': 'google/gemini-2.5-pro',
+  'gemini-1.5-flash': '~google/gemini-flash-latest',
+  'gemini-1.5-pro': '~google/gemini-pro-latest',
   'deepseek-chat': 'deepseek/deepseek-chat',
   'deepseek-reasoner': 'deepseek/deepseek-r1',
   'qwen-max': 'qwen/qwen-max',
@@ -40,10 +40,10 @@ const MODEL_MAP: Record<string, string> = {
   'mistral-large': 'mistralai/mistral-large',
   'mistral-small': 'mistralai/mistral-small',
   'codex-mini': 'openai/gpt-4o-mini',
-  auto: 'openrouter/auto',
+  auto: process.env.OPENROUTER_CHAT_MODEL ?? 'openrouter/auto',
 };
 
-const VISION_MODEL = 'openai/gpt-4o-mini';
+const VISION_MODEL = process.env.OPENROUTER_VISION_MODEL ?? '~google/gemini-flash-latest';
 const FREE_VISION_MODEL = 'nvidia/nemotron-nano-12b-v2-vl:free';
 
 export async function POST(request: Request) {
@@ -75,7 +75,16 @@ export async function POST(request: Request) {
   ];
 
   const requestWithNodeHttps = (requestedModel: string) => new Promise<Response>((resolve, reject) => {
-    const body = JSON.stringify({ model: requestedModel, messages, stream: true });
+    const body = JSON.stringify({
+      model: requestedModel,
+      messages,
+      stream: true,
+      temperature: 0.4,
+      max_tokens: 4096,
+      ...(requestedModel === 'openrouter/auto'
+        ? { plugins: [{ id: 'auto-router', cost_quality_tradeoff: 2 }] }
+        : {}),
+    });
     const upstreamRequest = httpsRequest('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -159,8 +168,11 @@ export async function POST(request: Request) {
 
   if (!upstream.ok || !upstream.body) {
     const details = await upstream.json().catch(() => null) as { error?: { message?: string } } | null;
+    const message = upstream.status === 402
+      ? 'OpenRouter credits are required for reliable, high-quality chat and image analysis.'
+      : details?.error?.message ?? `OpenRouter request failed (${upstream.status})`;
     return Response.json(
-      { error: details?.error?.message ?? `OpenRouter request failed (${upstream.status})` },
+      { error: message },
       { status: upstream.status || 502 }
     );
   }
@@ -181,6 +193,7 @@ export async function POST(request: Request) {
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split('\n');
         buffer = lines.pop() ?? '';
+        let emitted = false;
         for (const line of lines) {
           if (!line.startsWith('data: ')) continue;
           const payload = line.slice(6).trim();
@@ -197,12 +210,13 @@ export async function POST(request: Request) {
             const content = chunk.choices?.[0]?.delta?.content;
             if (content) {
               controller.enqueue(encoder.encode(content));
-              return;
+              emitted = true;
             }
           } catch {
             // Ignore non-JSON keep-alive events.
           }
         }
+        if (emitted) return;
       }
     },
     cancel() {
