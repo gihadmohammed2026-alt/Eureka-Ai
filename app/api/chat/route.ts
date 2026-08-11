@@ -47,6 +47,32 @@ const MODEL_MAP: Record<string, string> = {
 const VISION_MODEL = process.env.OPENROUTER_VISION_MODEL ?? '~google/gemini-flash-latest';
 const FREE_VISION_MODEL = 'nvidia/nemotron-nano-12b-v2-vl:free';
 
+function reasonForUpstreamStatus(status: number): string {
+  switch (status) {
+    case 400:
+      return 'the request was malformed or the selected model rejected the input';
+    case 401:
+      return 'the OpenRouter API key is invalid or missing';
+    case 402:
+      return 'OpenRouter credits are required for reliable, high-quality chat and image analysis';
+    case 403:
+      return 'access to the requested model was denied';
+    case 404:
+      return 'the requested model could not be found on OpenRouter';
+    case 408:
+      return 'the request to OpenRouter timed out';
+    case 429:
+      return 'OpenRouter is rate-limiting requests right now — please wait and try again';
+    case 500:
+    case 502:
+    case 503:
+    case 504:
+      return 'OpenRouter is temporarily unavailable';
+    default:
+      return `OpenRouter returned an unexpected error (status ${status})`;
+  }
+}
+
 export async function POST(request: Request) {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) {
@@ -183,8 +209,8 @@ export async function POST(request: Request) {
     return Response.json(
       {
         error: tlsError
-          ? 'OpenRouter certificate validation failed. Restart the app with system CA support.'
-          : 'Unable to connect to OpenRouter. Check your network and try again.',
+          ? "the app's connection to OpenRouter failed certificate validation — restart the app with system CA support"
+          : 'Reeka could not connect to OpenRouter — check your network and try again',
       },
       { status: 502 }
     );
@@ -192,9 +218,7 @@ export async function POST(request: Request) {
 
   if (!upstream.ok || !upstream.body) {
     const details = await upstream.json().catch(() => null) as { error?: { message?: string } } | null;
-    const message = upstream.status === 402
-      ? 'OpenRouter credits are required for reliable, high-quality chat and image analysis.'
-      : details?.error?.message ?? `OpenRouter request failed (${upstream.status})`;
+    const message = details?.error?.message ?? reasonForUpstreamStatus(upstream.status);
     console.error('OpenRouter chat request failed', { status: upstream.status, model, message: details?.error?.message });
     return Response.json(
       { error: message },

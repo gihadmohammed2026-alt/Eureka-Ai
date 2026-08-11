@@ -18,6 +18,30 @@ interface RespondResult {
   fallbackTriggered: boolean;
 }
 
+function describeHttpFailure(status: number): string {
+  switch (status) {
+    case 401:
+      return 'the AI provider rejected the request due to an authentication problem';
+    case 402:
+      return 'the connected AI account has run out of credits';
+    case 403:
+      return 'access to the requested model was denied';
+    case 404:
+      return "the AI service couldn't be reached right now (it may be restarting) — try again in a moment";
+    case 408:
+      return 'the request to the AI provider timed out';
+    case 429:
+      return 'the AI provider is receiving too many requests right now — please wait and try again';
+    case 500:
+    case 502:
+    case 503:
+    case 504:
+      return 'the AI provider is temporarily unavailable';
+    default:
+      return `the AI provider returned an unexpected error (status ${status})`;
+  }
+}
+
 function providerFromModel(model: string, fallback: ProviderId): ProviderId {
   if (model.startsWith('openai/')) return 'openai';
   if (model.startsWith('anthropic/')) return 'claude';
@@ -49,7 +73,7 @@ export async function generateResponse(
 
     if (!response.ok || !response.body) {
       const details = await response.json().catch(() => null) as { error?: string } | null;
-      throw new Error(details?.error ?? `AI request failed (${response.status})`);
+      throw new Error(details?.error ?? describeHttpFailure(response.status));
     }
 
     const actualModel = response.headers.get('X-Reeka-Model') ?? input.model.id;
@@ -66,7 +90,7 @@ export async function generateResponse(
       onChunk(chunk);
     }
 
-    if (!content.trim()) throw new Error('The AI provider returned an empty response.');
+    if (!content.trim()) throw new Error('the model returned no content — it may have refused the request or hit a content filter');
 
     return {
       content,
@@ -76,8 +100,8 @@ export async function generateResponse(
     };
   } catch (error) {
     console.error('Live provider unavailable', error);
-    const message = error instanceof Error ? error.message : 'Unknown provider error';
-    const content = `Reeka could not generate an answer: ${message}`;
+    const reason = error instanceof Error && error.message ? error.message : 'an unknown error occurred';
+    const content = `Reeka couldn't answer this because ${reason}.`;
     onChunk(content);
     return {
       content,

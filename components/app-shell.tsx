@@ -423,7 +423,7 @@ export function AppShell() {
           toast.info('Research paused and saved locally');
         } else {
           console.error(err);
-          toast.error('Deep research failed');
+          toast.error(`Deep research failed: ${err instanceof Error ? err.message : 'Unknown error'}`);
         }
       } finally {
         researchAbortRef.current = null;
@@ -476,7 +476,7 @@ export function AppShell() {
         refreshConversations();
       } catch (err) {
         console.error(err);
-        toast.error('Comparison failed');
+        toast.error(`Comparison failed: ${err instanceof Error ? err.message : 'Unknown error'}`);
       } finally {
         setComparing(false);
         setStreaming(false);
@@ -554,14 +554,15 @@ export function AppShell() {
       refreshConversations();
     } catch (err) {
       console.error(err);
+      const reason = err instanceof Error && err.message ? err.message : 'an unknown error occurred';
       setMessages((m) =>
         m.map((msg) =>
           msg.id === assistantId
-            ? { ...msg, content: 'Something went wrong. Please try again.' }
+            ? { ...msg, content: `Reeka couldn't answer this because ${reason}.` }
             : msg
         )
       );
-      toast.error('The orchestrator encountered an error');
+      toast.error(`Reeka couldn't answer this because ${reason}.`);
     } finally {
       setStreaming(false);
     }
