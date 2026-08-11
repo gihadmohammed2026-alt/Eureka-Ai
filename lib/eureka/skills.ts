@@ -19,7 +19,6 @@ const skills: Skill[] = [
     name: 'Calculator',
     description: 'Evaluates arithmetic expressions',
     match: (input) => {
-      if (input.includes('--- File:') || input.length > 200) return false;
       const expr = input.replace(/^(calculate|compute|what is|solve)\s*:?\s*/i, '').trim();
       return /^[\d\s+\-*/().%^]+$/.test(expr) && /[+\-*/^]/.test(expr) && /\d/.test(expr) && expr.length > 2;
     },
@@ -151,6 +150,13 @@ const skills: Skill[] = [
 ];
 
 export function checkSkills(input: string): SkillResult {
+  // Skills are simple keyword/regex matchers meant for short, direct utility
+  // requests (e.g. "convert 5 km to miles"). Running them against a full
+  // attached document risks a coincidental keyword match hijacking the
+  // response instead of actually answering the question about the file.
+  const noMatch: SkillResult = { skillId: '', skillName: '', matched: false, output: '', tokensSaved: 0 };
+  if (input.includes('--- File:') || input.length > 200) return noMatch;
+
   for (const skill of skills) {
     if (skill.match(input)) {
       const output = skill.execute(input);
@@ -163,13 +169,7 @@ export function checkSkills(input: string): SkillResult {
       };
     }
   }
-  return {
-    skillId: '',
-    skillName: '',
-    matched: false,
-    output: '',
-    tokensSaved: 0,
-  };
+  return noMatch;
 }
 
 export function listSkills(): Skill[] {
