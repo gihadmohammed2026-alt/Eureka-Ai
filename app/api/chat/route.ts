@@ -36,10 +36,10 @@ const MODEL_MAP: Record<string, string> = {
   'gemini-1.5-pro': '~google/gemini-pro-latest',
   'deepseek-chat': 'deepseek/deepseek-chat',
   'deepseek-reasoner': 'deepseek/deepseek-r1',
-  'qwen-max': 'qwen/qwen-max',
-  'qwen-turbo': 'qwen/qwen-turbo',
+  'qwen-max': 'qwen/qwen3-max',
+  'qwen-turbo': 'qwen/qwen3.7-flash',
   'mistral-large': 'mistralai/mistral-large',
-  'mistral-small': 'mistralai/mistral-small',
+  'mistral-small': 'mistralai/mistral-small-3.2-24b-instruct',
   'codex-mini': 'openai/gpt-4o-mini',
   auto: process.env.OPENROUTER_CHAT_MODEL ?? 'openrouter/auto',
 };
