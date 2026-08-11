@@ -6,6 +6,15 @@ import type { ChatMessage } from './types';
 const MAX_RECENT_MESSAGES = 8;
 const COMPRESS_AFTER = 14;
 
+// Generated/attached images live in message content as huge base64 data
+// URLs. They're meaningless to a model as text and, left in, silently
+// balloon every later request in the conversation (compounding until a
+// host WAF or the request body cap rejects it outright). Strip them from
+// anything we replay back as context.
+function stripEmbeddedImages(content: string): string {
+  return content.replace(/data:image\/[a-z0-9.+-]+;base64,[a-z0-9+/=]+/gi, '[image omitted]');
+}
+
 export interface CompressedHistory {
   summary: string;
   recentMessages: ChatMessage[];
@@ -16,7 +25,8 @@ export interface CompressedHistory {
 function summarizeMessages(messages: ChatMessage[]): string {
   const parts = messages.map((m) => {
     const role = m.role === 'user' ? 'User' : m.role === 'assistant' ? 'Assistant' : 'System';
-    const content = m.content.length > 200 ? m.content.slice(0, 200) + '…' : m.content;
+    const clean = stripEmbeddedImages(m.content);
+    const content = clean.length > 200 ? clean.slice(0, 200) + '…' : clean;
     return `${role}: ${content}`;
   });
   return `Prior conversation summary: ${parts.join(' | ')}`;
@@ -56,7 +66,7 @@ export function buildContextMessages(
   }
   for (const m of recent) {
     if (m.role === 'system' && summary) continue; // skip raw system if summarized
-    context.push({ role: m.role, content: m.content });
+    context.push({ role: m.role, content: stripEmbeddedImages(m.content) });
   }
   return context;
 }
