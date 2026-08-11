@@ -65,6 +65,7 @@ export async function POST(request: Request) {
       // actually emitting image data, often for prompts naming a real person.
       // This is intermittent, so a retry frequently succeeds.
       const isEmptyGeneration = /no image data|finish_reason/i.test(upstreamMessage);
+      console.error('OpenRouter image request failed', { status: upstream.status, attempt, isEmptyGeneration, message: upstreamMessage });
       if (isEmptyGeneration && attempt < maxAttempts) continue;
       return Response.json(
         {

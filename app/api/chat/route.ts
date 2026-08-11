@@ -195,6 +195,7 @@ export async function POST(request: Request) {
     const message = upstream.status === 402
       ? 'OpenRouter credits are required for reliable, high-quality chat and image analysis.'
       : details?.error?.message ?? `OpenRouter request failed (${upstream.status})`;
+    console.error('OpenRouter chat request failed', { status: upstream.status, model, message: details?.error?.message });
     return Response.json(
       { error: message },
       { status: upstream.status || 502 }
