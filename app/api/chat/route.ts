@@ -45,7 +45,6 @@ const MODEL_MAP: Record<string, string> = {
 };
 
 const VISION_MODEL = process.env.OPENROUTER_VISION_MODEL ?? '~google/gemini-flash-latest';
-const FREE_VISION_MODEL = 'nvidia/nemotron-nano-12b-v2-vl:free';
 
 function reasonForUpstreamStatus(status: number): string {
   switch (status) {
@@ -178,25 +177,9 @@ export async function POST(request: Request) {
     throw lastError;
   };
 
-  const retryModel = imageFiles.length ? FREE_VISION_MODEL : 'openrouter/free';
-
   let upstream: Response;
   try {
     upstream = await callOpenRouter(model);
-
-    if (!upstream.ok && [400, 404, 408, 429, 502, 503, 504].includes(upstream.status) && model !== retryModel) {
-      await upstream.body?.cancel();
-      model = retryModel;
-      upstream = await callOpenRouter(model);
-    }
-
-    if (upstream.status === 402 && model !== retryModel) {
-      await upstream.body?.cancel();
-      // Keep image requests on a model with explicit vision support. The generic
-      // free router can otherwise return a successful text-only refusal.
-      model = retryModel;
-      upstream = await callOpenRouter(model);
-    }
   } catch (error) {
     const cause = error instanceof Error && 'cause' in error
       ? (error.cause as { code?: string } | undefined)

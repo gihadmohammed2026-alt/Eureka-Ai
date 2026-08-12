@@ -27,7 +27,7 @@ function describeHttpFailure(status: number): string {
     case 403:
       return 'access to the requested model was denied';
     case 404:
-      return "the AI service couldn't be reached right now (it may be restarting) — try again in a moment";
+      return 'the app could not find its /api/chat endpoint; restart the local server or redeploy the latest application build';
     case 408:
       return 'the request to the AI provider timed out';
     case 429:
@@ -101,13 +101,6 @@ export async function generateResponse(
   } catch (error) {
     console.error('Live provider unavailable', error);
     const reason = error instanceof Error && error.message ? error.message : 'an unknown error occurred';
-    const content = `Reeka couldn't answer this because ${reason}.`;
-    onChunk(content);
-    return {
-      content,
-      providerUsed: input.model.provider,
-      modelUsed: input.model.id,
-      fallbackTriggered: true,
-    };
+    throw new Error(reason, { cause: error });
   }
 }
