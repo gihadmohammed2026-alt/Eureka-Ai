@@ -118,6 +118,14 @@ export interface ChatMessage {
   saved?: number;
   viaSkill?: boolean;
   viaCache?: boolean;
+  document?: DocumentAttachment;
+}
+
+export interface DocumentAttachment {
+  filename: string;
+  format: 'word' | 'pdf';
+  url: string;
+  size: number;
 }
 
 export interface Conversation {

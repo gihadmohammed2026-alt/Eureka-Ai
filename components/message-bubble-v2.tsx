@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Blocks, Check, Clock3, Copy, Database, FileText, Printer, Route, Sparkles, ThumbsDown, ThumbsUp, Wrench } from 'lucide-react';
+import { Blocks, Check, Clock3, Copy, Database, Download, FileText, Printer, Route, Sparkles, ThumbsDown, ThumbsUp, Wrench } from 'lucide-react';
 import type { ChatMessage } from '@/lib/eureka/types';
 import { PROVIDERS } from '@/lib/eureka/providers';
 import { Markdown } from '@/components/markdown';
@@ -42,6 +42,13 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
         ) : (
           <div className="w-full">
             <div className="prose-eureka text-sm leading-relaxed"><Markdown content={message.content} /></div>
+            {message.document ? (
+              <a href={message.document.url} download={message.document.filename} className="mt-4 flex max-w-md items-center gap-3 rounded-md border border-border bg-muted/30 p-3 transition-colors hover:bg-muted/60">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"><FileText className="h-4 w-4" /></div>
+                <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{message.document.filename}</p><p className="text-xs text-muted-foreground">{message.document.format === 'pdf' ? 'PDF document' : 'Word document'} | {Math.max(1, Math.round(message.document.size / 1024))} KB</p></div>
+                <Download className="h-4 w-4 shrink-0 text-muted-foreground" />
+              </a>
+            ) : null}
             {(message.viaSkill || message.viaCache || provider) && (
               <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-3 text-[11px] text-muted-foreground">
                 {message.viaSkill ? <Wrench className="h-3 w-3 text-success" /> : message.viaCache ? <Database className="h-3 w-3 text-info" /> : <Sparkles className="h-3 w-3" style={{ color: provider?.color }} />}
