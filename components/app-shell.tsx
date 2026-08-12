@@ -53,7 +53,6 @@ import { WorkspaceSidecar } from '@/components/workspace-sidecar';
 import { ClarificationCard } from '@/components/clarification-card';
 import { clearSavedResearchRun, getSavedResearchRun, memoryContext, resultToArtifact, saveResearchRun, type SavedResearchRun, type WorkspaceArtifact } from '@/lib/eureka/workspace';
 import type { ImageAttachment } from '@/lib/eureka/file-context';
-import { analyticsScopeLabel, buildUserAccess, type UserAccess } from '@/lib/auth/access';
 
 type View = 'landing' | 'chat' | 'analytics' | 'settings';
 
@@ -77,7 +76,6 @@ export function AppShell() {
   const [loadingEvents, setLoadingEvents] = React.useState(false);
   const [analyticsConversationId, setAnalyticsConversationId] = React.useState<string | null>(null);
   const [userEmail, setUserEmail] = React.useState<string | null>(null);
-  const [userAccess, setUserAccess] = React.useState<UserAccess>(() => buildUserAccess('member'));
   const [userDataReady, setUserDataReady] = React.useState(false);
   const [compareMode, setCompareMode] = React.useState(false);
   const [compareSelection, setCompareSelection] = React.useState<CompareSelection>({
@@ -107,7 +105,7 @@ export function AppShell() {
     async function initializeUserData() {
       try {
         const response = await fetch('/api/auth/me', { cache: 'no-store' });
-        const body = await response.json() as { email?: string | null; demoMode?: boolean; access?: UserAccess };
+        const body = await response.json() as { email?: string | null; demoMode?: boolean };
         if (!response.ok && !body.demoMode) {
           window.location.replace('/login');
           return;
@@ -121,7 +119,6 @@ export function AppShell() {
         const owner = body.email ?? 'local-demo';
         setStorageOwner(owner);
         setUserEmail(body.email ?? null);
-        setUserAccess(body.access ?? buildUserAccess(body.demoMode ? 'owner' : 'member'));
         await refreshConversations();
         if (cancelled) return;
         setUserDataReady(true);
@@ -654,11 +651,7 @@ export function AppShell() {
     void loadEvents();
   }
 
-  const visibleEvents = React.useMemo(() => {
-    if (userAccess.canViewBilling) return events;
-    return events.map((event) => ({ ...event, cost: 0, baseline_cost: 0, savings: 0 }));
-  }, [events, userAccess.canViewBilling]);
-  const stats = React.useMemo(() => aggregateStats(visibleEvents), [visibleEvents]);
+  const stats = React.useMemo(() => aggregateStats(events), [events]);
 
   const activeConversation = conversations.find((item) => item.id === activeId);
 
@@ -822,8 +815,8 @@ export function AppShell() {
                   <h1 className="text-2xl font-bold">{analyticsConversationId ? 'Conversation Analytics' : 'Analytics Dashboard'}</h1>
                   <p className="text-sm text-muted-foreground mt-1">
                     {analyticsConversationId
-                      ? `Requests, tokens, and performance${userAccess.canViewBilling ? ', including cost' : ''} for ${activeConversation?.title || 'this conversation'}.`
-                      : `${analyticsScopeLabel(userAccess.analyticsScope)}: requests, tokens, and performance${userAccess.canViewBilling ? ', including cost and savings' : ''}.`}
+                      ? `Requests, cost, tokens, and performance for ${activeConversation?.title || 'this conversation'}.`
+                      : 'Track requests, cost, savings, and performance across all your AI interactions.'}
                   </p>
                 </div>
                 <Button
@@ -833,7 +826,7 @@ export function AppShell() {
                   disabled={loadingEvents || events.length === 0}
                   onClick={() => {
                     try {
-                      exportUsageCsv(visibleEvents);
+                      exportUsageCsv(events);
                       toast.success('Report exported');
                     } catch {
                       toast.error('Could not export report');
@@ -844,7 +837,7 @@ export function AppShell() {
                   Export CSV
                 </Button>
               </div>
-              {userAccess.canViewBilling ? <BudgetWidget refreshKey={events.length} /> : null}
+              <BudgetWidget refreshKey={events.length} />
               {loadingEvents ? (
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
                   {Array.from({ length: 6 }).map((_, i) => (
@@ -854,22 +847,22 @@ export function AppShell() {
               ) : (
                 <StatCards stats={stats} />
               )}
-              <Charts events={visibleEvents} />
+              <Charts events={events} />
 
               {/* Per-provider & per-model breakdown */}
               <div>
                 <h2 className="text-lg font-semibold mb-1">Provider &amp; Model Breakdown</h2>
                 <p className="text-sm text-muted-foreground mb-4">
-                  See how each provider and model was used: requests, tokens, latency{userAccess.canViewBilling ? ', cost, and savings' : ''}.
+                  See exactly how much each provider (Claude, Codex, Gemini, etc.) and each individual model was used - requests, tokens, cost, savings, and latency.
                 </p>
-                <ProviderBreakdown events={visibleEvents} />
+                <ProviderBreakdown events={events} />
               </div>
             </div>
           </ScrollArea>
         ) : view === 'settings' ? (
           <ScrollArea className="flex-1">
             <div className="p-4 md:p-6">
-              <SettingsView email={userEmail} access={userAccess} />
+              <SettingsView />
             </div>
           </ScrollArea>
         ) : (

@@ -61,18 +61,23 @@ function useMeasuredWidth<T extends HTMLElement>(): [(el: T | null) => void, num
   const [width, setWidth] = React.useState(0);
   const observerRef = React.useRef<ResizeObserver | null>(null);
 
+  const updateWidth = React.useCallback((value: number) => {
+    const next = Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+    setWidth((current) => (current === next ? current : next));
+  }, []);
+
   const setRef = React.useCallback((el: T | null) => {
     observerRef.current?.disconnect();
     observerRef.current = null;
     if (!el) return;
-    setWidth(el.getBoundingClientRect().width);
+    updateWidth(el.getBoundingClientRect().width);
     const observer = new ResizeObserver((entries) => {
       const entry = entries[0];
-      if (entry) setWidth(entry.contentRect.width);
+      if (entry) updateWidth(entry.contentRect.width);
     });
     observer.observe(el);
     observerRef.current = observer;
-  }, []);
+  }, [updateWidth]);
 
   return [setRef, width];
 }
@@ -111,7 +116,7 @@ export function Charts({ events }: ChartsProps) {
   const [latencyRef, latencyWidth] = useMeasuredWidth<HTMLDivElement>();
 
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid min-w-0 gap-4 md:grid-cols-2">
       {/* Requests over time */}
       <Card className="md:col-span-2">
         <CardHeader className="pb-2">
@@ -119,7 +124,7 @@ export function Charts({ events }: ChartsProps) {
         </CardHeader>
         <CardContent>
           <div ref={requestsRef} style={{ width: '100%', height: 260 }}>
-            {requestsWidth > 0 && (
+            {requestsWidth >= 160 && (
               <AreaChart width={requestsWidth} height={260} data={daily.map((d) => ({ ...d, date: formatDateLabel(d.date) }))}>
                 <defs>
                   <linearGradient id="reqGrad" x1="0" y1="0" x2="0" y2="1">
@@ -165,7 +170,7 @@ export function Charts({ events }: ChartsProps) {
             <EmptyChart />
           ) : (
             <div ref={providerRef} style={{ width: '100%', height: 240 }}>
-              {providerWidth > 0 && (
+              {providerWidth >= 160 && (
                 <PieChart width={providerWidth} height={240}>
                   <Pie
                     data={providers}
@@ -204,7 +209,7 @@ export function Charts({ events }: ChartsProps) {
             <EmptyChart />
           ) : (
             <div ref={categoryRef} style={{ width: '100%', height: 240 }}>
-              {categoryWidth > 0 && (
+              {categoryWidth >= 180 && (
                 <BarChart width={categoryWidth} height={240} data={categories} layout="vertical">
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" horizontal={false} />
                   <XAxis type="number" stroke="hsl(var(--muted-foreground))" fontSize={11} />
@@ -235,7 +240,7 @@ export function Charts({ events }: ChartsProps) {
         </CardHeader>
         <CardContent>
           <div ref={latencyRef} style={{ width: '100%', height: 220 }}>
-            {latencyWidth > 0 && (
+            {latencyWidth >= 160 && (
               <LineChart width={latencyWidth} height={220} data={latencyData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                 <XAxis dataKey="date" stroke="hsl(var(--muted-foreground))" fontSize={11} />
