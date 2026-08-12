@@ -54,7 +54,6 @@ import { clearSavedResearchRun, getSavedResearchRun, memoryContext, resultToArti
 import type { ImageAttachment } from '@/lib/eureka/file-context';
 import type { UserRole } from '@/lib/auth/roles';
 import { discardPdfFrame, downloadWord, isDocumentCapabilityQuestion, preparePdfFrame, printPdf, requestedDocumentFormat } from '@/lib/client-document-export';
-import { generateDocumentAttachment } from '@/lib/document-client';
 
 type View = 'landing' | 'chat' | 'analytics' | 'settings';
 
@@ -563,17 +562,12 @@ export function AppShell() {
         )
       );
 
-      if (documentFormat && !capabilityQuestion) {
-        try {
-          const document = await generateDocumentAttachment(content, documentFormat);
-          discardPdfFrame(preparedPdfFrame);
-          setMessages((current) => current.map((message) => message.id === assistantId ? { ...message, document } : message));
-          toast.success(`${documentFormat === 'pdf' ? 'PDF' : 'Word'} file attached`);
-        } catch (documentError) {
-          if (documentFormat === 'word') downloadWord(content);
-          else printPdf(content, preparedPdfFrame);
-          toast.warning(documentError instanceof Error ? `${documentError.message} Used browser export instead.` : 'Used browser export instead.');
-        }
+      if (documentFormat === 'word' && !capabilityQuestion) {
+        downloadWord(content);
+        toast.success('Word document created');
+      } else if (documentFormat === 'pdf' && !capabilityQuestion) {
+        printPdf(content, preparedPdfFrame);
+        toast.success('PDF document ready to save');
       }
 
       await recordUsageEvent(trace, convId);
