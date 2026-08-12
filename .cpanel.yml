@@ -2,5 +2,5 @@
 deployment:
   tasks:
     - /bin/bash -lc 'source /home/eureka/nodevenv/reeka.eureka.digital/24/bin/activate && cd /home/eureka/reeka.eureka.digital && npm ci --include=dev --no-audit --no-fund'
-    - /bin/bash -lc 'source /home/eureka/nodevenv/reeka.eureka.digital/24/bin/activate && cd /home/eureka/reeka.eureka.digital && NODE_OPTIONS="--max-old-space-size=384 --dns-result-order=ipv4first" npm run build'
+    - /bin/bash -lc 'source /home/eureka/nodevenv/reeka.eureka.digital/24/bin/activate && cd /home/eureka/reeka.eureka.digital && NODE_OPTIONS="--max-old-space-size=768 --dns-result-order=ipv4first" npm run build'
     - /bin/bash -lc 'cd /home/eureka/reeka.eureka.digital && mkdir -p tmp && touch tmp/restart.txt'
