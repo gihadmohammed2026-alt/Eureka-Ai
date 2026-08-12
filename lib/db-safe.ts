@@ -219,6 +219,30 @@ export async function recordUsageEvent(trace: OrchestratorTrace, conversationId?
   write(KEYS.usage, [...read<LocalUsageEvent[]>(KEYS.usage, []), event]);
 }
 
-export function getLocalUsageEvents(): LocalUsageEvent[] {
+
+export interface MeteredUsageInput {
+  conversationId?: string;
+  category: string;
+  provider: string;
+  model: string;
+  inputTokens: number;
+  outputTokens: number;
+  cost: number;
+  latencyMs: number;
+}
+
+export async function recordMeteredUsage(input: MeteredUsageInput): Promise<void> {
+  const event: LocalUsageEvent = {
+    id: crypto.randomUUID(), conversation_id: input.conversationId || null,
+    category: input.category, complexity: 'advanced', provider: input.provider, model: input.model,
+    input_tokens: input.inputTokens, output_tokens: input.outputTokens,
+    total_tokens: input.inputTokens + input.outputTokens, cost: input.cost,
+    baseline_cost: input.cost, savings: 0, cache_hit: false, skill_hit: false,
+    fallback_triggered: false, latency_ms: input.latencyMs, created_at: new Date().toISOString(),
+  };
+  try { await fetch('/api/usage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(event) }); }
+  catch { /* Browser storage remains the offline fallback. */ }
+  write(KEYS.usage, [...read<LocalUsageEvent[]>(KEYS.usage, []), event]);
+}export function getLocalUsageEvents(): LocalUsageEvent[] {
   return read<LocalUsageEvent[]>(KEYS.usage, []);
 }

@@ -29,6 +29,7 @@ import {
   deleteConversation,
   touchConversation,
   recordUsageEvent,
+  recordMeteredUsage,
   setStorageOwner,
   type DbConversation,
 } from '@/lib/db-safe';
@@ -371,6 +372,7 @@ export function AppShell() {
         await addMessage(convId!, { role: 'user', content: text, createdAt: userMsg.createdAt });
         await addMessage(convId!, { role: 'assistant', content, model: result.model, provider: 'openrouter', tokens: 0, cost: result.cost, saved: 0, viaSkill: false, viaCache: false, createdAt: Date.now() });
         await touchConversation(convId!);
+        await recordMeteredUsage({ conversationId: convId!, category: 'image', provider: 'openrouter', model: result.model, inputTokens: Math.ceil(text.length / 4), outputTokens: 0, cost: result.cost, latencyMs: 0 });
         refreshConversations();
       } catch (err) {
         const creditError = err instanceof ImageGenerationError && err.code === 'insufficient_credits';
@@ -428,6 +430,7 @@ export function AppShell() {
         await addMessage(convId!, { role: 'user', content: text, createdAt: userMsg.createdAt });
         await addMessage(convId!, { role: 'assistant', content: result.synthesis, model: 'openrouter-auto', provider: 'openrouter', tokens: Math.ceil((text.length + result.synthesis.length) / 4), cost: result.totalCost, saved: 0, viaSkill: false, viaCache: false, createdAt: Date.now() });
         await touchConversation(convId!);
+        await recordMeteredUsage({ conversationId: convId!, category: 'research', provider: 'openrouter', model: result.model ?? 'openrouter-auto', inputTokens: Math.ceil(text.length / 4), outputTokens: Math.max((result.tokensUsed ?? 0) - Math.ceil(text.length / 4), 0), cost: result.totalCost, latencyMs: result.totalLatencyMs });
         refreshConversations();
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') {
@@ -486,6 +489,7 @@ export function AppShell() {
           createdAt: Date.now(),
         });
         await touchConversation(convId!);
+        await recordMeteredUsage({ conversationId: convId!, category: 'comparison', provider: 'multiple', model: result.modelA.id + ' + ' + result.modelB.id, inputTokens: Math.ceil(text.length / 2), outputTokens: Math.max(result.tokensA + result.tokensB - Math.ceil(text.length / 2), 0), cost: result.costA + result.costB, latencyMs: Math.max(result.latencyMsA, result.latencyMsB) });
         refreshConversations();
       } catch (err) {
         console.error(err);

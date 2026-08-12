@@ -26,36 +26,38 @@ export interface DbUsageEvent {
 }
 
 export async function fetchUsageEvents(days = 30, conversationId?: string): Promise<DbUsageEvent[]> {
+  const cutoff = Date.now() - days * 86400000;
+  const localEvents = !isSupabaseConfigured()
+    ? getLocalUsageEvents().filter((event) => new Date(event.created_at).getTime() >= cutoff && (!conversationId || event.conversation_id === conversationId)) as DbUsageEvent[]
+    : [];
+
+  let sharedEvents: DbUsageEvent[] = [];
   try {
     const params = new URLSearchParams({ days: String(days) });
     if (conversationId) params.set('conversationId', conversationId);
     const response = await fetch(`/api/usage?${params.toString()}`, { cache: 'no-store' });
     const body = await response.json() as { events?: DbUsageEvent[] };
-    if (response.ok) return body.events ?? [];
+    if (response.ok) sharedEvents = body.events ?? [];
   } catch {
-    // Fall back to the existing browser/Supabase store when the API is unavailable.
+    // Continue with the existing browser or Supabase history.
   }
+
   if (!isSupabaseConfigured()) {
-    const cutoff = Date.now() - days * 86400000;
-    return getLocalUsageEvents().filter((event) =>
-        new Date(event.created_at).getTime() >= cutoff &&
-        (!conversationId || event.conversation_id === conversationId)
-      ) as DbUsageEvent[];
+    const unique = new Map<string, DbUsageEvent>();
+    for (const event of [...localEvents, ...sharedEvents]) unique.set(event.id, event);
+    return [...unique.values()].sort((a, b) => a.created_at.localeCompare(b.created_at));
   }
+
   const sb = getSupabase();
-  const since = new Date();
-  since.setDate(since.getDate() - days);
-  let query = sb
-    .from('usage_events')
-    .select('*')
-    .gte('created_at', since.toISOString())
-    .order('created_at', { ascending: true });
+  const since = new Date(cutoff);
+  let query = sb.from('usage_events').select('*').gte('created_at', since.toISOString()).order('created_at', { ascending: true });
   if (conversationId) query = query.eq('conversation_id', conversationId);
   const { data, error } = await query;
   if (error) throw error;
-  return (data as DbUsageEvent[]) || [];
+  const unique = new Map<string, DbUsageEvent>();
+  for (const event of [...((data as DbUsageEvent[]) || []), ...sharedEvents]) unique.set(event.id, event);
+  return [...unique.values()].sort((a, b) => a.created_at.localeCompare(b.created_at));
 }
-
 export function aggregateStats(events: DbUsageEvent[]): UsageStats {
   const stats: UsageStats = {
     totalRequests: events.length,
