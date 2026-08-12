@@ -21,7 +21,7 @@ const schema = z.object({
   role: z.string().refine(isUserRole),
   team: z.string().max(80).nullable(),
   status: z.enum(['active', 'suspended']).default('active'),
-  monthlyBudget: z.number().positive().max(100000).nullable().default(null),
+  monthlyBudget: z.number().nonnegative().max(100000).nullable().default(null).transform((value) => value === 0 ? null : value),
 });
 
 export async function PATCH(request: Request) {
@@ -44,7 +44,8 @@ export async function PATCH(request: Request) {
 
   try {
     const user = updateManagedUser(parsed.data.email, parsed.data.role, parsed.data.team, parsed.data.status, parsed.data.monthlyBudget);
-    recordAuditEvent(actor.email, 'user.updated', user.email, `role=${user.role}; team=${user.team ?? 'none'}; status=${user.status}; budget=${user.monthlyBudget ?? 'none'}`);
+    try { recordAuditEvent(actor.email, 'user.updated', user.email, `role=${user.role}; team=${user.team ?? 'none'}; status=${user.status}; budget=${user.monthlyBudget ?? 'none'}`); }
+    catch (error) { console.error('Could not record user audit event', error); }
     return NextResponse.json({ user });
   } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : 'Could not update user.' }, { status: 400 }); }
 }
@@ -55,6 +56,11 @@ export async function DELETE(request: Request) {
   const email = new URL(request.url).searchParams.get('email');
   if (!email) return NextResponse.json({ error: 'Email is required.' }, { status: 400 });
   if (email.toLowerCase() === authorization.user.email.toLowerCase()) return NextResponse.json({ error: 'You cannot delete your own account.' }, { status: 400 });
-  try { deleteManagedUser(email); recordAuditEvent(authorization.user.email, 'user.deleted', email.toLowerCase(), 'User account deleted'); return NextResponse.json({ ok: true }); }
+  try {
+    deleteManagedUser(email);
+    try { recordAuditEvent(authorization.user.email, 'user.deleted', email.toLowerCase(), 'User account deleted'); }
+    catch (error) { console.error('Could not record user deletion audit event', error); }
+    return NextResponse.json({ ok: true });
+  }
   catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : 'Could not delete user.' }, { status: 400 }); }
 }

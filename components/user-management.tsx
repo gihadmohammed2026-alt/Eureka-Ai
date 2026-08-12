@@ -22,6 +22,7 @@ interface UserRow {
 export function UserManagement({ currentEmail, currentRole }: { currentEmail: string | null; currentRole: UserRole }) {
   const [users, setUsers] = React.useState<UserRow[]>([]);
   const [loading, setLoading] = React.useState(true);
+  const [savingEmail, setSavingEmail] = React.useState<string | null>(null);
   const canEditUsers = currentRole === 'owner' || currentRole === 'admin';
 
   const load = React.useCallback(async () => {
@@ -42,11 +43,18 @@ export function UserManagement({ currentEmail, currentRole }: { currentEmail: st
   const change = (email: string, values: Partial<UserRow>) => setUsers((rows) => rows.map((row) => row.email === email ? { ...row, ...values } : row));
 
   async function save(user: UserRow) {
-    const response = await fetch('/api/users', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(user) });
-    const body = await response.json() as { error?: string };
-    if (!response.ok) return toast.error(body.error || 'Could not update user.');
-    toast.success(`${user.email} updated`);
-    await load();
+    setSavingEmail(user.email);
+    try {
+      const response = await fetch('/api/users', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(user) });
+      const body = await response.json().catch(() => null) as { user?: UserRow; error?: string } | null;
+      if (!response.ok || !body?.user) throw new Error(body?.error || `Could not update user (${response.status}).`);
+      setUsers((rows) => rows.map((row) => row.email === user.email ? body.user! : row));
+      toast.success(`${user.email} updated`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not update user.');
+    } finally {
+      setSavingEmail(null);
+    }
   }
 
   async function remove(email: string) {
@@ -81,7 +89,7 @@ export function UserManagement({ currentEmail, currentRole }: { currentEmail: st
                 <Field label="Account status"><Select value={user.status} disabled={!canEditUsers || self || protectedOwner} onValueChange={(status: 'active' | 'suspended') => change(user.email, { status })}><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="active">Active</SelectItem><SelectItem value="suspended">Suspended</SelectItem></SelectContent></Select></Field>
                 <Field label="Monthly budget"><Input className="w-full" type="number" min="0" step="1" value={user.monthlyBudget ?? ''} placeholder="No limit" onChange={(event) => change(user.email, { monthlyBudget: event.target.value ? Number(event.target.value) : null })} /></Field>
               </div>
-              <div className="mt-3 flex justify-end gap-2"><Button size="sm" onClick={() => void save(user)} disabled={protectedOwner}>Save changes</Button>{currentRole === 'owner' && !self && user.role !== 'owner' ? <Button size="icon" variant="outline" aria-label={`Delete ${user.email}`} onClick={() => void remove(user.email)}><Trash2 className="h-4 w-4 text-destructive" /></Button> : null}</div>
+              <div className="mt-3 flex justify-end gap-2"><Button size="sm" onClick={() => void save(user)} disabled={protectedOwner || savingEmail === user.email}>{savingEmail === user.email ? 'Saving...' : 'Save changes'}</Button>{currentRole === 'owner' && !self && user.role !== 'owner' ? <Button size="icon" variant="outline" aria-label={`Delete ${user.email}`} onClick={() => void remove(user.email)}><Trash2 className="h-4 w-4 text-destructive" /></Button> : null}</div>
             </section>
           );
         })}
