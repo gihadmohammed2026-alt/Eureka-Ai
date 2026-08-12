@@ -68,8 +68,9 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
         linkSplit.forEach((ls, l) => {
           const linkMatch = ls.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
           if (linkMatch) {
+            const downloadable = linkMatch[2].startsWith('data:application/pdf') || linkMatch[2].startsWith('data:application/vnd.openxmlformats-officedocument');
             nodes.push(
-              <a key={`${keyPrefix}-l-${i}-${j}-${k}-${l}`} href={linkMatch[2]} target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">
+              <a key={`${keyPrefix}-l-${i}-${j}-${k}-${l}`} href={linkMatch[2]} target={downloadable ? undefined : '_blank'} rel="noopener noreferrer" download={downloadable ? linkMatch[1].replace(/^Download\s+/i, '') : undefined} className="text-primary underline underline-offset-2">
                 {linkMatch[1]}
               </a>
             );
