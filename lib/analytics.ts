@@ -8,6 +8,8 @@ import type { UsageStats } from './eureka/types';
 export interface DbUsageEvent {
   id: string;
   conversation_id: string | null;
+  email?: string;
+  team?: string | null;
   category: string | null;
   complexity: string | null;
   provider: string | null;

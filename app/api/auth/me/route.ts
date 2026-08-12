@@ -19,5 +19,6 @@ export async function GET() {
   const session = await verifySessionToken(token);
   const email = session && isAllowedEmail(session.email) ? session.email : null;
   if (!email) return NextResponse.json({ email: null, demoMode: false }, { status: 401 });
-  return NextResponse.json({ email, demoMode: false, role: ensureUser(email).role });
+  const user = ensureUser(email);
+  return NextResponse.json({ email, demoMode: false, role: user.role, team: user.team });
 }

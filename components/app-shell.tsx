@@ -15,6 +15,7 @@ import { Landing } from '@/components/landing';
 import { StatCards } from '@/components/stat-cards';
 import { Charts } from '@/components/charts';
 import { ProviderBreakdown } from '@/components/provider-breakdown';
+import { TeamUsageBreakdown } from '@/components/team-usage-breakdown';
 import { SettingsView } from '@/components/settings-view';
 import { toast } from 'sonner';
 import type { ChatMessage } from '@/lib/eureka/types';
@@ -79,6 +80,7 @@ export function AppShell() {
   const [analyticsConversationId, setAnalyticsConversationId] = React.useState<string | null>(null);
   const [userEmail, setUserEmail] = React.useState<string | null>(null);
   const [userRole, setUserRole] = React.useState<UserRole>('member');
+  const [userTeam, setUserTeam] = React.useState<string | null>(null);
   const [userDataReady, setUserDataReady] = React.useState(false);
   const [compareMode, setCompareMode] = React.useState(false);
   const [compareSelection, setCompareSelection] = React.useState<CompareSelection>({
@@ -108,7 +110,7 @@ export function AppShell() {
     async function initializeUserData() {
       try {
         const response = await fetch('/api/auth/me', { cache: 'no-store' });
-        const body = await response.json() as { email?: string | null; demoMode?: boolean; role?: UserRole };
+        const body = await response.json() as { email?: string | null; demoMode?: boolean; role?: UserRole; team?: string | null };
         if (!response.ok && !body.demoMode) {
           window.location.replace('/login');
           return;
@@ -123,6 +125,7 @@ export function AppShell() {
         setStorageOwner(owner);
         setUserEmail(body.email ?? null);
         setUserRole(body.role ?? (body.demoMode ? 'owner' : 'member'));
+        setUserTeam(body.team ?? null);
         await refreshConversations();
         if (cancelled) return;
         setUserDataReady(true);
@@ -819,7 +822,11 @@ export function AppShell() {
                   <p className="text-sm text-muted-foreground mt-1">
                     {analyticsConversationId
                       ? `Requests, cost, tokens, and performance for ${activeConversation?.title || 'this conversation'}.`
-                      : 'Track requests, cost, savings, and performance across all your AI interactions.'}
+                      : userRole === 'manager'
+                        ? 'Team analytics for ' + (userTeam ?? 'your assigned team') + '.'
+                        : userRole === 'owner' || userRole === 'admin'
+                          ? 'Track organization-wide requests, cost, savings, and performance.'
+                          : 'Track requests, cost, savings, and performance across your AI interactions.'}
                   </p>
                 </div>
                 <Button
@@ -840,6 +847,7 @@ export function AppShell() {
                   Export CSV
                 </Button>
               </div>
+              {userRole === 'manager' ? <TeamUsageBreakdown events={events} team={userTeam} /> : null}
               <BudgetWidget refreshKey={events.length} userRole={userRole} />
               {loadingEvents ? (
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
