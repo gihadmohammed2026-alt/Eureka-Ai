@@ -44,7 +44,7 @@ jobs:
         run: npm prune --omit=dev --no-audit --no-fund
 
       - name: Create deployment archive
-        run: tar -czf reeka-deploy.tar.gz .next public scripts node_modules package.json package-lock.json server.js next.config.js
+        run: tar -czf reeka-deploy.tar.gz .next public node_modules package.json package-lock.json server.js next.config.js
 
       - name: Configure SSH
         env:
