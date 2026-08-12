@@ -13,6 +13,7 @@ import { ALL_MODELS, PROVIDERS } from '@/lib/eureka/providers';
 import { toast } from 'sonner';
 import { MemorySettings } from '@/components/memory-settings';
 import { UserManagement } from '@/components/user-management';
+import { AuditLog } from '@/components/audit-log';
 import type { UserRole } from '@/lib/auth/roles';
 
 export function SettingsView({ email, role }: { email: string | null; role: UserRole }) {
@@ -55,7 +56,8 @@ export function SettingsView({ email, role }: { email: string | null; role: User
         </p>
       </div>
 
-      {role === 'owner' || role === 'admin' ? <UserManagement currentEmail={email} currentRole={role} /> : null}
+      {role !== 'member' ? <UserManagement currentEmail={email} currentRole={role} /> : null}
+      {role === 'owner' || role === 'admin' ? <AuditLog /> : null}
 
       {/* Engine toggles */}
       <Card>

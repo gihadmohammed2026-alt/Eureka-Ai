@@ -21,19 +21,18 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { toast } from 'sonner';
-import {
-  listPromptTemplates,
-  createPromptTemplate,
-  deletePromptTemplate,
-  type DbPromptTemplate,
-} from '@/lib/db-safe';
+import type { DbPromptTemplate } from '@/lib/db-safe';
+import { hasPermission } from '@/lib/auth/permissions';
+import type { UserRole } from '@/lib/auth/roles';
 
 interface PromptTemplatePickerProps {
   onPick: (body: string) => void;
   disabled?: boolean;
+  userRole?: UserRole;
 }
 
-export function PromptTemplatePicker({ onPick, disabled }: PromptTemplatePickerProps) {
+export function PromptTemplatePicker({ onPick, disabled, userRole }: PromptTemplatePickerProps) {
+  const canManage = hasPermission(userRole ?? 'member', 'templates.manage');
   const [open, setOpen] = React.useState(false);
   const [templates, setTemplates] = React.useState<DbPromptTemplate[]>([]);
   const [loading, setLoading] = React.useState(false);
@@ -47,8 +46,10 @@ export function PromptTemplatePicker({ onPick, disabled }: PromptTemplatePickerP
   const load = React.useCallback(async () => {
     setLoading(true);
     try {
-      const data = await listPromptTemplates();
-      setTemplates(data);
+      const response = await fetch('/api/templates', { cache: 'no-store' });
+      const data = await response.json() as { templates?: DbPromptTemplate[]; error?: string };
+      if (!response.ok) throw new Error(data.error);
+      setTemplates(data.templates ?? []);
     } catch {
       // ignore
     } finally {
@@ -87,7 +88,9 @@ export function PromptTemplatePicker({ onPick, disabled }: PromptTemplatePickerP
     }
     setSaving(true);
     try {
-      await createPromptTemplate(newTitle.trim(), newBody.trim(), newCategory.trim() || 'general');
+      const response = await fetch('/api/templates', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: newTitle.trim(), body: newBody.trim(), category: newCategory.trim() || 'general' }) });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error);
       setNewTitle('');
       setNewBody('');
       setNewCategory('general');
@@ -103,7 +106,9 @@ export function PromptTemplatePicker({ onPick, disabled }: PromptTemplatePickerP
 
   const handleDelete = async (id: string) => {
     try {
-      await deletePromptTemplate(id);
+      const response = await fetch(`/api/templates?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error);
       setTemplates((prev) => prev.filter((t) => t.id !== id));
       toast.success('Template deleted');
     } catch {
@@ -174,6 +179,7 @@ export function PromptTemplatePicker({ onPick, disabled }: PromptTemplatePickerP
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <button
+                            disabled={!canManage}
                             onClick={(e) => {
                               e.stopPropagation();
                               handleDelete(t.id);
@@ -198,6 +204,7 @@ export function PromptTemplatePicker({ onPick, disabled }: PromptTemplatePickerP
               size="sm"
               className="w-full gap-1.5 text-xs"
               onClick={() => setShowCreate(true)}
+              disabled={!canManage}
             >
               <Plus className="h-3 w-3" />
               New template

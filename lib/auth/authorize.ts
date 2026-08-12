@@ -3,6 +3,7 @@ import { isAllowedEmail } from './domain';
 import { hasPermission, type UserPermission } from './permissions';
 import { isAuthConfigured, SESSION_COOKIE_NAME, verifySessionToken } from './session';
 import { ensureUser, type ManagedUser } from './users';
+import { monthlySpend } from './usage';
 
 export type AuthorizationResult =
   | { user: ManagedUser; response?: never }
@@ -22,6 +23,11 @@ export async function authorize(permission: UserPermission): Promise<Authorizati
   const user = ensureUser(session.email);
   if (!hasPermission(user.role, permission)) {
     return { response: Response.json({ error: `Your ${user.role} role does not have permission to use this feature.` }, { status: 403 }) };
+  }
+  if (permission.endsWith('.use') || permission === 'image.generate') {
+    if (user.monthlyBudget && monthlySpend(user.email) >= user.monthlyBudget) {
+      return { response: Response.json({ error: 'Your monthly AI budget has been reached. Contact your manager or administrator.' }, { status: 402 }) };
+    }
   }
   return { user };
 }

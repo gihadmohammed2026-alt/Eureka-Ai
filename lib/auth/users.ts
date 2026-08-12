@@ -10,11 +10,15 @@ import { isUserRole, type UserRole } from './roles';
 const DATA_DIR = path.join(process.cwd(), 'data');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
 
+export type UserStatus = 'active' | 'suspended';
+
 interface StoredUser {
   email: string;
   passwordHash?: string;
   role?: UserRole;
   team?: string | null;
+  status?: UserStatus;
+  monthlyBudget?: number | null;
   createdAt: number;
   lastSignedInAt?: number;
 }
@@ -23,6 +27,8 @@ export interface ManagedUser {
   email: string;
   role: UserRole;
   team: string | null;
+  status: UserStatus;
+  monthlyBudget: number | null;
   createdAt: number;
   lastSignedInAt: number | null;
 }
@@ -61,6 +67,8 @@ function managed(user: StoredUser): ManagedUser {
     email: user.email,
     role: isConfiguredOwner(user.email) ? 'owner' : isUserRole(user.role) ? user.role : defaultRole(user.email),
     team: user.team?.trim() || null,
+    status: user.status === 'suspended' ? 'suspended' : 'active',
+    monthlyBudget: typeof user.monthlyBudget === 'number' && user.monthlyBudget > 0 ? user.monthlyBudget : null,
     createdAt: user.createdAt,
     lastSignedInAt: user.lastSignedInAt ?? null,
   };
@@ -130,13 +138,25 @@ export function listManagedUsers(): ManagedUser[] {
   return data.users.map(managed).sort((a, b) => a.email.localeCompare(b.email));
 }
 
-export function updateManagedUser(email: string, role: UserRole, team: string | null): ManagedUser {
+export function updateManagedUser(email: string, role: UserRole, team: string | null, status: UserStatus = 'active', monthlyBudget: number | null = null): ManagedUser {
   if (isConfiguredOwner(email) && role !== 'owner') throw new Error('Configured Owner accounts cannot be demoted.');
+  if (isConfiguredOwner(email) && status === 'suspended') throw new Error('Configured Owner accounts cannot be suspended.');
   const data = readUsers();
   const user = data.users.find((item) => item.email.toLowerCase() === email.toLowerCase());
   if (!user) throw new Error('User not found.');
   user.role = role;
   user.team = team?.trim() || null;
+  user.status = status;
+  user.monthlyBudget = monthlyBudget && monthlyBudget > 0 ? monthlyBudget : null;
   writeUsers(data);
   return managed(user);
+}
+
+export function deleteManagedUser(email: string): void {
+  if (isConfiguredOwner(email)) throw new Error('Configured Owner accounts cannot be deleted.');
+  const data = readUsers();
+  const remaining = data.users.filter((user) => user.email.toLowerCase() !== email.toLowerCase());
+  if (remaining.length === data.users.length) throw new Error('User not found.');
+  data.users = remaining;
+  writeUsers(data);
 }

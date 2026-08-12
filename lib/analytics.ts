@@ -25,15 +25,22 @@ export interface DbUsageEvent {
   created_at: string;
 }
 
-export function fetchUsageEvents(days = 30, conversationId?: string): Promise<DbUsageEvent[]> {
+export async function fetchUsageEvents(days = 30, conversationId?: string): Promise<DbUsageEvent[]> {
+  try {
+    const params = new URLSearchParams({ days: String(days) });
+    if (conversationId) params.set('conversationId', conversationId);
+    const response = await fetch(`/api/usage?${params.toString()}`, { cache: 'no-store' });
+    const body = await response.json() as { events?: DbUsageEvent[] };
+    if (response.ok) return body.events ?? [];
+  } catch {
+    // Fall back to the existing browser/Supabase store when the API is unavailable.
+  }
   if (!isSupabaseConfigured()) {
     const cutoff = Date.now() - days * 86400000;
-    return Promise.resolve(
-      getLocalUsageEvents().filter((event) =>
+    return getLocalUsageEvents().filter((event) =>
         new Date(event.created_at).getTime() >= cutoff &&
         (!conversationId || event.conversation_id === conversationId)
-      ) as DbUsageEvent[]
-    );
+      ) as DbUsageEvent[];
   }
   const sb = getSupabase();
   const since = new Date();
@@ -44,10 +51,9 @@ export function fetchUsageEvents(days = 30, conversationId?: string): Promise<Db
     .gte('created_at', since.toISOString())
     .order('created_at', { ascending: true });
   if (conversationId) query = query.eq('conversation_id', conversationId);
-  return Promise.resolve(query).then(({ data, error }) => {
-    if (error) throw error;
-    return (data as DbUsageEvent[]) || [];
-  });
+  const { data, error } = await query;
+  if (error) throw error;
+  return (data as DbUsageEvent[]) || [];
 }
 
 export function aggregateStats(events: DbUsageEvent[]): UsageStats {

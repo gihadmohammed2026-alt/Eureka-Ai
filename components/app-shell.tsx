@@ -836,7 +836,7 @@ export function AppShell() {
                   Export CSV
                 </Button>
               </div>
-              <BudgetWidget refreshKey={events.length} />
+              <BudgetWidget refreshKey={events.length} userRole={userRole} />
               {loadingEvents ? (
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
                   {Array.from({ length: 6 }).map((_, i) => (

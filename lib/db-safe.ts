@@ -202,26 +202,20 @@ export async function deletePromptTemplate(id: string): Promise<void> {
 }
 
 export async function recordUsageEvent(trace: OrchestratorTrace, conversationId?: string): Promise<void> {
-  if (configured()) return remote.recordUsageEvent(trace, conversationId);
   const event: LocalUsageEvent = {
-    id: crypto.randomUUID(),
-    conversation_id: conversationId || null,
-    category: trace.classification.category,
-    complexity: trace.classification.complexity,
-    provider: trace.providerUsed,
-    model: trace.modelUsed,
-    input_tokens: trace.actualInputTokens,
-    output_tokens: trace.actualOutputTokens,
+    id: crypto.randomUUID(), conversation_id: conversationId || null,
+    category: trace.classification.category, complexity: trace.classification.complexity,
+    provider: trace.providerUsed, model: trace.modelUsed,
+    input_tokens: trace.actualInputTokens, output_tokens: trace.actualOutputTokens,
     total_tokens: trace.actualInputTokens + trace.actualOutputTokens,
-    cost: trace.actualCost,
-    baseline_cost: trace.estimatedCostBaseline,
-    savings: trace.savings,
-    cache_hit: trace.usedCache,
-    skill_hit: trace.usedSkill,
-    fallback_triggered: trace.fallbackTriggered,
-    latency_ms: trace.latencyMs,
-    created_at: new Date().toISOString(),
+    cost: trace.actualCost, baseline_cost: trace.estimatedCostBaseline, savings: trace.savings,
+    cache_hit: trace.usedCache, skill_hit: trace.usedSkill, fallback_triggered: trace.fallbackTriggered,
+    latency_ms: trace.latencyMs, created_at: new Date().toISOString(),
   };
+  try {
+    await fetch('/api/usage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(event) });
+  } catch { /* Keep the existing storage as an offline fallback. */ }
+  if (configured()) return remote.recordUsageEvent(trace, conversationId);
   write(KEYS.usage, [...read<LocalUsageEvent[]>(KEYS.usage, []), event]);
 }
 

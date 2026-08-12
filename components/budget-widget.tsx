@@ -9,13 +9,17 @@ import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
+import { hasPermission } from '@/lib/auth/permissions';
+import type { UserRole } from '@/lib/auth/roles';
 import { getAppSettings, updateAppSettings, getTotalSpent, type DbAppSettings } from '@/lib/db-safe';
 
 interface BudgetWidgetProps {
   refreshKey?: number;
+  userRole: UserRole;
 }
 
-export function BudgetWidget({ refreshKey }: BudgetWidgetProps) {
+export function BudgetWidget({ refreshKey, userRole }: BudgetWidgetProps) {
+  const canManageBudget = hasPermission(userRole, 'budgets.manage');
   const [settings, setSettings] = React.useState<DbAppSettings | null>(null);
   const [spent, setSpent] = React.useState(0);
   const [editing, setEditing] = React.useState(false);
@@ -132,7 +136,7 @@ export function BudgetWidget({ refreshKey }: BudgetWidgetProps) {
               </Tooltip>
             </div>
           ) : (
-            <Button variant="outline" size="sm" className="h-8 gap-1.5" onClick={() => setEditing(true)}>
+            <Button variant="outline" size="sm" className="h-8 gap-1.5" onClick={() => setEditing(true)} disabled={!canManageBudget}>
               <Pencil className="h-3 w-3" />
               Edit
             </Button>
