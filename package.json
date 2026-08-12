@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "node --use-system-ca node_modules/next/dist/bin/next dev",
-    "build": "next build",
+    "build": "node scripts/build.js",
     "start": "node --use-system-ca server.js",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit"

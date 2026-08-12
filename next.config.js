@@ -1,8 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: { unoptimized: true },
-  // cPanel runs `npm run typecheck` as a separate guarded deployment step.
-  // Skipping Next's duplicate check there keeps the build within shared-hosting memory.
+  // CI runs `npm run typecheck` separately. The build wrapper enables this
+  // flag to avoid repeating that memory-heavy pass on shared hosting.
   typescript: { ignoreBuildErrors: process.env.SKIP_NEXT_TYPECHECK === '1' },
   productionBrowserSourceMaps: false,
   experimental: {
