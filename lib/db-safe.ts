@@ -213,7 +213,8 @@ export async function recordUsageEvent(trace: OrchestratorTrace, conversationId?
     latency_ms: trace.latencyMs, created_at: new Date().toISOString(),
   };
   try {
-    await fetch('/api/usage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(event) });
+    const response = await fetch('/api/usage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(event) });
+    if (response.ok) return;
   } catch { /* Keep the existing storage as an offline fallback. */ }
   if (configured()) return remote.recordUsageEvent(trace, conversationId);
   write(KEYS.usage, [...read<LocalUsageEvent[]>(KEYS.usage, []), event]);
@@ -240,8 +241,10 @@ export async function recordMeteredUsage(input: MeteredUsageInput): Promise<void
     baseline_cost: input.cost, savings: 0, cache_hit: false, skill_hit: false,
     fallback_triggered: false, latency_ms: input.latencyMs, created_at: new Date().toISOString(),
   };
-  try { await fetch('/api/usage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(event) }); }
-  catch { /* Browser storage remains the offline fallback. */ }
+  try {
+    const response = await fetch('/api/usage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(event) });
+    if (response.ok) return;
+  } catch { /* Browser storage remains the offline fallback. */ }
   write(KEYS.usage, [...read<LocalUsageEvent[]>(KEYS.usage, []), event]);
 }export function getLocalUsageEvents(): LocalUsageEvent[] {
   return read<LocalUsageEvent[]>(KEYS.usage, []);
