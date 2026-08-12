@@ -82,7 +82,7 @@ export function ChatInput({ userRole, onSend, disabled, streaming, compareMode, 
     {!value && !files.length ? <div className="hidden flex-wrap justify-center gap-2 md:flex">{STARTERS.map((starter) => <button key={starter} type="button" disabled={disabled} onClick={() => setValue(starter)} className="rounded-md border border-border bg-background px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground disabled:opacity-50">{starter}</button>)}</div> : null}
     <div className={cn('overflow-hidden rounded-lg border border-border bg-card shadow-sm transition-colors focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/10', disabled && 'opacity-60')}>
       <div className="flex items-center justify-between gap-3 border-b border-border/70 bg-muted/20 px-3 py-2">
-        <div className="grid grid-cols-4 gap-1 rounded-md border bg-background p-1" aria-label="Workspace mode">
+        <div className="flex flex-wrap gap-1 rounded-md border bg-background p-1" aria-label="Workspace mode">
           <ModeButton active={mode === 'chat'} icon={<MessageSquare className="h-3.5 w-3.5" />} label="Chat" onClick={() => selectMode('chat')} disabled={disabled} />
           {hasPermission(userRole, 'research.use') ? <ModeButton active={mode === 'research'} icon={<Microscope className="h-3.5 w-3.5" />} label="Research" onClick={() => selectMode('research')} disabled={disabled} /> : null}
           {hasPermission(userRole, 'compare.use') ? <ModeButton active={mode === 'compare'} icon={<GitCompare className="h-3.5 w-3.5" />} label="Compare" onClick={() => selectMode('compare')} disabled={disabled} /> : null}

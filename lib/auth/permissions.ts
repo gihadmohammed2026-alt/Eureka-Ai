@@ -1,4 +1,4 @@
-﻿import type { UserRole } from './roles';
+import type { UserRole } from './roles';
 
 export const USER_PERMISSIONS = ['chat.use', 'files.upload', 'research.use', 'compare.use', 'image.generate', 'users.read', 'users.manage'] as const;
 export type UserPermission = (typeof USER_PERMISSIONS)[number];

@@ -1,4 +1,4 @@
-﻿import { NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authorize } from '@/lib/auth/authorize';
 import { isUserRole } from '@/lib/auth/roles';

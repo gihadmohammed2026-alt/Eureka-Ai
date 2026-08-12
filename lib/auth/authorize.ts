@@ -1,4 +1,4 @@
-﻿import { cookies } from 'next/headers';
+import { cookies } from 'next/headers';
 import { isAllowedEmail } from './domain';
 import { hasPermission, type UserPermission } from './permissions';
 import { isAuthConfigured, SESSION_COOKIE_NAME, verifySessionToken } from './session';
