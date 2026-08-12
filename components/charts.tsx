@@ -15,7 +15,6 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  ResponsiveContainer,
   Legend,
 } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -45,6 +44,46 @@ function formatDateLabel(d: string) {
   return `${date.getMonth() + 1}/${date.getDate()}`;
 }
 
+// Recharts' <ResponsiveContainer> measures its box via an internal
+// ResizeObserver + useEffect, but that internal effect has proven unreliable
+// in this app — it can get stuck at its initial containerWidth of -1
+// forever, even though the DOM box itself has a correct, stable size. This
+// hook does the same measurement directly against the DOM node we control,
+// so the chart always gets an explicit pixel width instead of depending on
+// ResponsiveContainer's internal state ever resolving.
+//
+// Uses a callback ref rather than useRef + a one-time useEffect: some of
+// these containers only mount once their data becomes available (they show
+// an empty-state message until then), and a one-time effect that runs at
+// Charts' own mount would find the ref still null and never re-measure once
+// the real node shows up later.
+function useMeasuredWidth<T extends HTMLElement>(): [(el: T | null) => void, number] {
+  const [width, setWidth] = React.useState(0);
+  const observerRef = React.useRef<ResizeObserver | null>(null);
+
+  const setRef = React.useCallback((el: T | null) => {
+    observerRef.current?.disconnect();
+    observerRef.current = null;
+    if (!el) return;
+    setWidth(el.getBoundingClientRect().width);
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (entry) setWidth(entry.contentRect.width);
+    });
+    observer.observe(el);
+    observerRef.current = observer;
+  }, []);
+
+  return [setRef, width];
+}
+
+const tooltipStyle = {
+  background: 'hsl(var(--popover))',
+  border: '1px solid hsl(var(--border))',
+  borderRadius: 8,
+  fontSize: 12,
+};
+
 export function Charts({ events }: ChartsProps) {
   const daily = React.useMemo(() => buildDailySeries(events, 14), [events]);
   const providers = React.useMemo(() => buildProviderSeries(events), [events]);
@@ -66,6 +105,11 @@ export function Charts({ events }: ChartsProps) {
     [events, daily]
   );
 
+  const [requestsRef, requestsWidth] = useMeasuredWidth<HTMLDivElement>();
+  const [providerRef, providerWidth] = useMeasuredWidth<HTMLDivElement>();
+  const [categoryRef, categoryWidth] = useMeasuredWidth<HTMLDivElement>();
+  const [latencyRef, latencyWidth] = useMeasuredWidth<HTMLDivElement>();
+
   return (
     <div className="grid gap-4 md:grid-cols-2">
       {/* Requests over time */}
@@ -74,45 +118,40 @@ export function Charts({ events }: ChartsProps) {
           <CardTitle className="text-sm">Requests & Savings (14 days)</CardTitle>
         </CardHeader>
         <CardContent>
-          <ResponsiveContainer width="100%" height={260}>
-            <AreaChart data={daily.map((d) => ({ ...d, date: formatDateLabel(d.date) }))}>
-              <defs>
-                <linearGradient id="reqGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="hsl(var(--chart-1))" stopOpacity={0.4} />
-                  <stop offset="95%" stopColor="hsl(var(--chart-1))" stopOpacity={0} />
-                </linearGradient>
-                <linearGradient id="savGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="hsl(var(--chart-6))" stopOpacity={0.4} />
-                  <stop offset="95%" stopColor="hsl(var(--chart-6))" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-              <XAxis dataKey="date" stroke="hsl(var(--muted-foreground))" fontSize={11} />
-              <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} />
-              <Tooltip
-                contentStyle={{
-                  background: 'hsl(var(--popover))',
-                  border: '1px solid hsl(var(--border))',
-                  borderRadius: 8,
-                  fontSize: 12,
-                }}
-              />
-              <Area
-                type="monotone"
-                dataKey="requests"
-                stroke="hsl(var(--chart-1))"
-                fill="url(#reqGrad)"
-                name="Requests"
-              />
-              <Area
-                type="monotone"
-                dataKey="savings"
-                stroke="hsl(var(--chart-6))"
-                fill="url(#savGrad)"
-                name="Savings ($)"
-              />
-            </AreaChart>
-          </ResponsiveContainer>
+          <div ref={requestsRef} style={{ width: '100%', height: 260 }}>
+            {requestsWidth > 0 && (
+              <AreaChart width={requestsWidth} height={260} data={daily.map((d) => ({ ...d, date: formatDateLabel(d.date) }))}>
+                <defs>
+                  <linearGradient id="reqGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="hsl(var(--chart-1))" stopOpacity={0.4} />
+                    <stop offset="95%" stopColor="hsl(var(--chart-1))" stopOpacity={0} />
+                  </linearGradient>
+                  <linearGradient id="savGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="hsl(var(--chart-6))" stopOpacity={0.4} />
+                    <stop offset="95%" stopColor="hsl(var(--chart-6))" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="date" stroke="hsl(var(--muted-foreground))" fontSize={11} />
+                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} />
+                <Tooltip contentStyle={tooltipStyle} />
+                <Area
+                  type="monotone"
+                  dataKey="requests"
+                  stroke="hsl(var(--chart-1))"
+                  fill="url(#reqGrad)"
+                  name="Requests"
+                />
+                <Area
+                  type="monotone"
+                  dataKey="savings"
+                  stroke="hsl(var(--chart-6))"
+                  fill="url(#savGrad)"
+                  name="Savings ($)"
+                />
+              </AreaChart>
+            )}
+          </div>
         </CardContent>
       </Card>
 
@@ -125,36 +164,31 @@ export function Charts({ events }: ChartsProps) {
           {providers.length === 0 ? (
             <EmptyChart />
           ) : (
-            <ResponsiveContainer width="100%" height={240}>
-              <PieChart>
-                <Pie
-                  data={providers}
-                  dataKey="count"
-                  nameKey="provider"
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={80}
-                  innerRadius={40}
-                  paddingAngle={2}
-                >
-                  {providers.map((p, i) => (
-                    <Cell
-                      key={p.provider}
-                      fill={PROVIDERS[p.provider as keyof typeof PROVIDERS]?.color || CHART_COLORS[i % CHART_COLORS.length]}
-                    />
-                  ))}
-                </Pie>
-                <Tooltip
-                  contentStyle={{
-                    background: 'hsl(var(--popover))',
-                    border: '1px solid hsl(var(--border))',
-                    borderRadius: 8,
-                    fontSize: 12,
-                  }}
-                />
-                <Legend wrapperStyle={{ fontSize: 11 }} />
-              </PieChart>
-            </ResponsiveContainer>
+            <div ref={providerRef} style={{ width: '100%', height: 240 }}>
+              {providerWidth > 0 && (
+                <PieChart width={providerWidth} height={240}>
+                  <Pie
+                    data={providers}
+                    dataKey="count"
+                    nameKey="provider"
+                    cx="50%"
+                    cy="50%"
+                    outerRadius={80}
+                    innerRadius={40}
+                    paddingAngle={2}
+                  >
+                    {providers.map((p, i) => (
+                      <Cell
+                        key={p.provider}
+                        fill={PROVIDERS[p.provider as keyof typeof PROVIDERS]?.color || CHART_COLORS[i % CHART_COLORS.length]}
+                      />
+                    ))}
+                  </Pie>
+                  <Tooltip contentStyle={tooltipStyle} />
+                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                </PieChart>
+              )}
+            </div>
           )}
         </CardContent>
       </Card>
@@ -168,32 +202,27 @@ export function Charts({ events }: ChartsProps) {
           {categories.length === 0 ? (
             <EmptyChart />
           ) : (
-            <ResponsiveContainer width="100%" height={240}>
-              <BarChart data={categories} layout="vertical">
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" horizontal={false} />
-                <XAxis type="number" stroke="hsl(var(--muted-foreground))" fontSize={11} />
-                <YAxis
-                  type="category"
-                  dataKey="category"
-                  stroke="hsl(var(--muted-foreground))"
-                  fontSize={11}
-                  width={70}
-                />
-                <Tooltip
-                  contentStyle={{
-                    background: 'hsl(var(--popover))',
-                    border: '1px solid hsl(var(--border))',
-                    borderRadius: 8,
-                    fontSize: 12,
-                  }}
-                />
-                <Bar dataKey="count" radius={[0, 4, 4, 0]}>
-                  {categories.map((_, i) => (
-                    <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+            <div ref={categoryRef} style={{ width: '100%', height: 240 }}>
+              {categoryWidth > 0 && (
+                <BarChart width={categoryWidth} height={240} data={categories} layout="vertical">
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" horizontal={false} />
+                  <XAxis type="number" stroke="hsl(var(--muted-foreground))" fontSize={11} />
+                  <YAxis
+                    type="category"
+                    dataKey="category"
+                    stroke="hsl(var(--muted-foreground))"
+                    fontSize={11}
+                    width={70}
+                  />
+                  <Tooltip contentStyle={tooltipStyle} />
+                  <Bar dataKey="count" radius={[0, 4, 4, 0]} minPointSize={0}>
+                    {categories.map((_, i) => (
+                      <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              )}
+            </div>
           )}
         </CardContent>
       </Card>
@@ -204,29 +233,24 @@ export function Charts({ events }: ChartsProps) {
           <CardTitle className="text-sm">Average Latency (14 days)</CardTitle>
         </CardHeader>
         <CardContent>
-          <ResponsiveContainer width="100%" height={220}>
-            <LineChart data={latencyData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-              <XAxis dataKey="date" stroke="hsl(var(--muted-foreground))" fontSize={11} />
-              <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} unit="ms" />
-              <Tooltip
-                contentStyle={{
-                  background: 'hsl(var(--popover))',
-                  border: '1px solid hsl(var(--border))',
-                  borderRadius: 8,
-                  fontSize: 12,
-                }}
-              />
-              <Line
-                type="monotone"
-                dataKey="latency"
-                stroke="hsl(var(--chart-3))"
-                strokeWidth={2}
-                dot={{ r: 3 }}
-                name="Latency (ms)"
-              />
-            </LineChart>
-          </ResponsiveContainer>
+          <div ref={latencyRef} style={{ width: '100%', height: 220 }}>
+            {latencyWidth > 0 && (
+              <LineChart width={latencyWidth} height={220} data={latencyData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="date" stroke="hsl(var(--muted-foreground))" fontSize={11} />
+                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} unit="ms" />
+                <Tooltip contentStyle={tooltipStyle} />
+                <Line
+                  type="monotone"
+                  dataKey="latency"
+                  stroke="hsl(var(--chart-3))"
+                  strokeWidth={2}
+                  dot={{ r: 3 }}
+                  name="Latency (ms)"
+                />
+              </LineChart>
+            )}
+          </div>
         </CardContent>
       </Card>
     </div>
