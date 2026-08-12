@@ -53,6 +53,7 @@ import { ClarificationCard } from '@/components/clarification-card';
 import { clearSavedResearchRun, getSavedResearchRun, memoryContext, resultToArtifact, saveResearchRun, type SavedResearchRun, type WorkspaceArtifact } from '@/lib/eureka/workspace';
 import type { ImageAttachment } from '@/lib/eureka/file-context';
 import type { UserRole } from '@/lib/auth/roles';
+import { downloadWord, isDocumentCapabilityQuestion, preparePdfWindow, printPdf, requestedDocumentFormat } from '@/lib/client-document-export';
 
 type View = 'landing' | 'chat' | 'analytics' | 'settings';
 
@@ -301,6 +302,9 @@ export function AppShell() {
   }
 
   async function handleSend(text: string, options?: { resumePlan?: string[]; skipClarification?: boolean; images?: ImageAttachment[]; imageConsent?: boolean; fileContext?: string; attachmentNames?: string[] }) {
+    const documentFormat = !researchMode && !compareMode && !imageMode ? requestedDocumentFormat(text) : null;
+    const capabilityQuestion = Boolean(documentFormat && isDocumentCapabilityQuestion(text));
+    const preparedPdfWindow = documentFormat === 'pdf' && !capabilityQuestion ? preparePdfWindow() : null;
     let convId = activeId;
     if (!convId) {
       try {
@@ -309,6 +313,7 @@ export function AppShell() {
         setConversations((c) => [conv, ...c]);
         setActiveId(conv.id);
       } catch {
+        preparedPdfWindow?.close();
         toast.error('Could not start a conversation');
         return;
       }
@@ -322,7 +327,12 @@ export function AppShell() {
       clarificationResolveRef.current = null;
       if (answer) text = `${text}\n\nClarification: ${answer}`;
     }
-    const promptForModel = text + (options?.fileContext ?? '') + memoryContext();
+    const documentInstruction = capabilityQuestion
+      ? '\n\nReeka can create Word documents and print-ready PDFs directly. Answer yes in the user language and ask what content the document should include. Never say the user must copy and paste the response.'
+      : documentFormat
+        ? '\n\nCreate the complete professional document now in the user language. Return only the document content with a clear title and sections; do not explain how to create or download the file.'
+      : '';
+    const promptForModel = text + (options?.fileContext ?? '') + documentInstruction + memoryContext();
     const attachmentNote = options?.attachmentNames?.length
       ? `\n\n[Attached: ${options.attachmentNames.join(', ')}]`
       : '';
@@ -552,10 +562,19 @@ export function AppShell() {
         )
       );
 
+      if (documentFormat === 'word' && !capabilityQuestion) {
+        downloadWord(content);
+        toast.success('Word document created');
+      } else if (documentFormat === 'pdf' && !capabilityQuestion) {
+        printPdf(content, preparedPdfWindow);
+        toast.success('PDF document ready to save');
+      }
+
       await recordUsageEvent(trace, convId);
       await touchConversation(convId!);
       refreshConversations();
     } catch (err) {
+      preparedPdfWindow?.close();
       console.error(err);
       const reason = err instanceof Error && err.message ? err.message : 'an unknown error occurred';
       setMessages((m) =>

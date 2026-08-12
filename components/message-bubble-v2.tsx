@@ -1,13 +1,15 @@
 'use client';
 
 import * as React from 'react';
-import { Blocks, Check, Clock3, Copy, Database, Route, Sparkles, ThumbsDown, ThumbsUp, Wrench } from 'lucide-react';
+import { Blocks, Check, Clock3, Copy, Database, FileText, Printer, Route, Sparkles, ThumbsDown, ThumbsUp, Wrench } from 'lucide-react';
 import type { ChatMessage } from '@/lib/eureka/types';
 import { PROVIDERS } from '@/lib/eureka/providers';
 import { Markdown } from '@/components/markdown';
 import { TracePanel } from '@/components/trace-panel';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
+import { downloadWord, printPdf } from '@/lib/client-document-export';
+import { toast } from 'sonner';
 
 export function MessageBubble({ message }: { message: ChatMessage }) {
   const isUser = message.role === 'user';
@@ -51,6 +53,8 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
             )}
             <div className="mt-2 flex items-center gap-1 text-muted-foreground">
               <Tooltip><TooltipTrigger asChild><button type="button" onClick={copyMessage} className="rounded p-1.5 transition-colors hover:bg-muted hover:text-foreground" aria-label="Copy response">{copied ? <Check className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}</button></TooltipTrigger><TooltipContent>Copy response</TooltipContent></Tooltip>
+              <Tooltip><TooltipTrigger asChild><button type="button" onClick={() => downloadWord(message.content)} className="rounded p-1.5 transition-colors hover:bg-muted hover:text-foreground" aria-label="Download Word"><FileText className="h-3.5 w-3.5" /></button></TooltipTrigger><TooltipContent>Download Word</TooltipContent></Tooltip>
+              <Tooltip><TooltipTrigger asChild><button type="button" onClick={() => { try { printPdf(message.content); } catch (error) { toast.error(error instanceof Error ? error.message : 'Could not create PDF.'); } }} className="rounded p-1.5 transition-colors hover:bg-muted hover:text-foreground" aria-label="Print or save PDF"><Printer className="h-3.5 w-3.5" /></button></TooltipTrigger><TooltipContent>Print or save PDF</TooltipContent></Tooltip>
               <Tooltip><TooltipTrigger asChild><button type="button" className="rounded p-1.5 transition-colors hover:bg-muted hover:text-foreground" aria-label="Helpful"><ThumbsUp className="h-3.5 w-3.5" /></button></TooltipTrigger><TooltipContent>Helpful</TooltipContent></Tooltip>
               <Tooltip><TooltipTrigger asChild><button type="button" className="rounded p-1.5 transition-colors hover:bg-muted hover:text-foreground" aria-label="Not helpful"><ThumbsDown className="h-3.5 w-3.5" /></button></TooltipTrigger><TooltipContent>Not helpful</TooltipContent></Tooltip>
               {message.trace && <button type="button" onClick={() => setShowTrace((value) => !value)} className="ml-1 flex items-center gap-1 rounded px-2 py-1 text-[11px] transition-colors hover:bg-muted hover:text-foreground"><Route className="h-3 w-3" />{showTrace ? 'Hide route' : 'View route'}</button>}
