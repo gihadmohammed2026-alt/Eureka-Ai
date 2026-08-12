@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  output: 'standalone',
   images: { unoptimized: true },
   // cPanel runs `npm run typecheck` as a separate guarded deployment step.
   // Skipping Next's duplicate check there keeps the build within shared-hosting memory.
