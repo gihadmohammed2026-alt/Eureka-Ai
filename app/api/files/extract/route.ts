@@ -1,6 +1,7 @@
 import mammoth from 'mammoth';
 import * as XLSX from 'xlsx';
 import { extractText, getDocumentProxy } from 'unpdf';
+import { authorize } from '@/lib/auth/authorize';
 
 export const runtime = 'nodejs';
 
@@ -43,6 +44,9 @@ function extractWorkbook(buffer: Buffer) {
 }
 
 export async function POST(request: Request) {
+  const authorization = await authorize('files.upload');
+  if (authorization.response) return authorization.response;
+
   try {
     const formData = await request.formData();
     const file = formData.get('file');

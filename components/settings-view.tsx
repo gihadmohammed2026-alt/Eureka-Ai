@@ -55,7 +55,7 @@ export function SettingsView({ email, role }: { email: string | null; role: User
         </p>
       </div>
 
-      {role === 'owner' ? <UserManagement currentEmail={email} /> : null}
+      {role === 'owner' || role === 'admin' ? <UserManagement currentEmail={email} currentRole={role} /> : null}
 
       {/* Engine toggles */}
       <Card>

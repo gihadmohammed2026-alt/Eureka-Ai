@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { authorize } from '@/lib/auth/authorize';
 
 export const runtime = 'nodejs';
 
@@ -9,6 +10,8 @@ const requestSchema = z.object({
 const IMAGE_MODEL = 'google/gemini-2.5-flash-image';
 
 export async function POST(request: Request) {
+  const authorization = await authorize('image.generate');
+  if (authorization.response) return authorization.response;
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) {
     return Response.json({ error: 'OpenRouter is not configured' }, { status: 503 });

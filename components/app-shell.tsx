@@ -866,6 +866,7 @@ export function AppShell() {
           </ScrollArea>
         ) : (
           <ChatView
+            userRole={userRole}
             messages={messages}
             loadingMessages={loadingMessages}
             streaming={streaming}
@@ -920,6 +921,7 @@ export function AppShell() {
 }
 
 function ChatView({
+  userRole,
   messages,
   loadingMessages,
   streaming,
@@ -949,6 +951,7 @@ function ChatView({
   onApprovePlan,
   onCancelPlan,
 }: {
+  userRole: UserRole;
   messages: ChatMessage[];
   loadingMessages: boolean;
   streaming: boolean;
@@ -1003,6 +1006,7 @@ function ChatView({
         </div>
         {savedResearch ? <div className="mt-5 w-full max-w-2xl"><ResearchPanel steps={savedResearch.steps} estimatedTokens={Math.ceil((savedResearch.query.length + savedResearch.steps.length * 500) / 4)} paused onResume={onResumeResearch} /></div> : null}        <div className="mt-7 w-full max-w-3xl">
           <ChatInput
+            userRole={userRole}
             onSend={onSend}
             disabled={streaming}
             streaming={streaming}
@@ -1088,6 +1092,7 @@ function ChatView({
       <div className="border-t border-border bg-background p-3 md:p-4">
         <div className="mx-auto max-w-4xl">
           <ChatInput
+            userRole={userRole}
             onSend={onSend}
             disabled={streaming}
             streaming={streaming}

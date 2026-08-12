@@ -9,6 +9,7 @@ interface RespondInput {
   images?: ImageAttachment[];
   imageConsent?: boolean;
   category: string;
+  operation?: 'chat' | 'compare';
 }
 
 interface RespondResult {
@@ -64,6 +65,7 @@ export async function generateResponse(
     form.set('prompt', input.optimizedPrompt);
     form.set('context', JSON.stringify(input.context));
     form.set('imageConsent', String(Boolean(input.imageConsent)));
+    form.set('operation', input.operation ?? 'chat');
     for (const image of input.images ?? []) {
       const blob = await (await fetch(image.dataUrl)).blob();
       form.append('images', blob, image.name);

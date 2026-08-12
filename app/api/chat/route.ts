@@ -2,6 +2,7 @@ import { setDefaultResultOrder } from 'node:dns';
 import { request as httpsRequest } from 'node:https';
 import { Readable } from 'node:stream';
 import { z } from 'zod';
+import { authorize } from '@/lib/auth/authorize';
 
 export const runtime = 'nodejs';
 
@@ -16,6 +17,7 @@ const fieldsSchema = z.object({
     content: z.string().max(50_000),
   })).max(40),
   imageConsent: z.boolean().optional().default(false),
+  operation: z.enum(['chat', 'compare']).optional().default('chat'),
 });
 
 const ALLOWED_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
@@ -73,15 +75,17 @@ function reasonForUpstreamStatus(status: number): string {
 }
 
 export async function POST(request: Request) {
+  const form = await request.formData().catch(() => null);
+  if (!form) return Response.json({ error: 'Invalid chat request' }, { status: 400 });
+  const operation = form.get('operation') === 'compare' ? 'compare' : 'chat';
+  const authorization = await authorize(operation === 'compare' ? 'compare.use' : 'chat.use');
+  if (authorization.response) return authorization.response;
+
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) {
     return Response.json({ error: 'OpenRouter is not configured' }, { status: 503 });
   }
 
-  const form = await request.formData().catch(() => null);
-  if (!form) {
-    return Response.json({ error: 'Invalid chat request' }, { status: 400 });
-  }
 
   let contextValue: unknown;
   try {
@@ -96,6 +100,7 @@ export async function POST(request: Request) {
     prompt: form.get('prompt'),
     context: contextValue,
     imageConsent: form.get('imageConsent') === 'true',
+    operation,
   });
   if (!parsed.success) {
     return Response.json({ error: 'Invalid chat request' }, { status: 400 });

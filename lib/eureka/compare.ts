@@ -63,6 +63,7 @@ export async function compareModels(
         optimizedPrompt: optimizedPrompt.optimized,
         context,
         category: classification.category,
+        operation: 'compare',
       },
       input.onChunkA
     ),
@@ -73,6 +74,7 @@ export async function compareModels(
         optimizedPrompt: optimizedPrompt.optimized,
         context,
         category: classification.category,
+        operation: 'compare',
       },
       input.onChunkB
     ),

@@ -11,14 +11,16 @@ import { cn } from '@/lib/utils';
 import { PromptTemplatePicker } from '@/components/prompt-template-picker';
 import { SkillPicker } from '@/components/skill-picker';
 import { CompareModelPicker, type CompareSelection } from '@/components/compare-model-picker';
+import { hasPermission } from '@/lib/auth/permissions';
+import type { UserRole } from '@/lib/auth/roles';
 import { ACCEPTED_ATTACHMENT_EXTENSIONS, buildFileContext, isProbablyBinaryText, readFileAsDataUrl, validateLocalFile, type ImageAttachment, type LocalAttachment } from '@/lib/eureka/file-context';
 
-interface ChatInputProps { onSend: (text: string, options?: { images?: ImageAttachment[]; imageConsent?: boolean; fileContext?: string; attachmentNames?: string[] }) => void; disabled?: boolean; streaming?: boolean; compareMode?: boolean; onToggleCompare?: (value: boolean) => void; compareSelection: CompareSelection; onCompareSelectionChange: (value: CompareSelection) => void; researchMode?: boolean; onToggleResearch?: (value: boolean) => void; imageMode?: boolean; onToggleImage?: (value: boolean) => void; }
+interface ChatInputProps { userRole: UserRole; onSend: (text: string, options?: { images?: ImageAttachment[]; imageConsent?: boolean; fileContext?: string; attachmentNames?: string[] }) => void; disabled?: boolean; streaming?: boolean; compareMode?: boolean; onToggleCompare?: (value: boolean) => void; compareSelection: CompareSelection; onCompareSelectionChange: (value: CompareSelection) => void; researchMode?: boolean; onToggleResearch?: (value: boolean) => void; imageMode?: boolean; onToggleImage?: (value: boolean) => void; }
 type ComposerMode = 'chat' | 'research' | 'compare' | 'image';
 const STARTERS = ['Summarize a complex topic', 'Review a product strategy', 'Write and improve code'];
 function formatBytes(bytes: number) { if (bytes < 1024) return `${bytes} B`; if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`; return `${(bytes / (1024 * 1024)).toFixed(1)} MB`; }
 
-export function ChatInput({ onSend, disabled, streaming, compareMode, onToggleCompare, compareSelection, onCompareSelectionChange, researchMode, onToggleResearch, imageMode, onToggleImage }: ChatInputProps) {
+export function ChatInput({ userRole, onSend, disabled, streaming, compareMode, onToggleCompare, compareSelection, onCompareSelectionChange, researchMode, onToggleResearch, imageMode, onToggleImage }: ChatInputProps) {
   const [value, setValue] = React.useState('');
   const [files, setFiles] = React.useState<LocalAttachment[]>([]);
   const [readingFiles, setReadingFiles] = React.useState(false);
@@ -82,9 +84,9 @@ export function ChatInput({ onSend, disabled, streaming, compareMode, onToggleCo
       <div className="flex items-center justify-between gap-3 border-b border-border/70 bg-muted/20 px-3 py-2">
         <div className="grid grid-cols-4 gap-1 rounded-md border bg-background p-1" aria-label="Workspace mode">
           <ModeButton active={mode === 'chat'} icon={<MessageSquare className="h-3.5 w-3.5" />} label="Chat" onClick={() => selectMode('chat')} disabled={disabled} />
-          <ModeButton active={mode === 'research'} icon={<Microscope className="h-3.5 w-3.5" />} label="Research" onClick={() => selectMode('research')} disabled={disabled} />
-          <ModeButton active={mode === 'compare'} icon={<GitCompare className="h-3.5 w-3.5" />} label="Compare" onClick={() => selectMode('compare')} disabled={disabled} />
-          <ModeButton active={mode === 'image'} icon={<ImageIcon className="h-3.5 w-3.5" />} label="Image" onClick={() => selectMode('image')} disabled={disabled} />
+          {hasPermission(userRole, 'research.use') ? <ModeButton active={mode === 'research'} icon={<Microscope className="h-3.5 w-3.5" />} label="Research" onClick={() => selectMode('research')} disabled={disabled} /> : null}
+          {hasPermission(userRole, 'compare.use') ? <ModeButton active={mode === 'compare'} icon={<GitCompare className="h-3.5 w-3.5" />} label="Compare" onClick={() => selectMode('compare')} disabled={disabled} /> : null}
+          {hasPermission(userRole, 'image.generate') ? <ModeButton active={mode === 'image'} icon={<ImageIcon className="h-3.5 w-3.5" />} label="Image" onClick={() => selectMode('image')} disabled={disabled} /> : null}
         </div>
         <span className="hidden items-center gap-1.5 text-[11px] text-muted-foreground sm:flex"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />Reeka Auto</span>
       </div>

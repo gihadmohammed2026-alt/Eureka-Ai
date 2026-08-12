@@ -11,7 +11,7 @@ import { USER_ROLES, type UserRole } from '@/lib/auth/roles';
 
 interface UserRow { email: string; role: UserRole; team: string | null; lastSignedInAt: number | null }
 
-export function UserManagement({ currentEmail }: { currentEmail: string | null }) {
+export function UserManagement({ currentEmail, currentRole }: { currentEmail: string | null; currentRole: UserRole }) {
   const [users, setUsers] = React.useState<UserRow[]>([]);
   const [loading, setLoading] = React.useState(true);
 
@@ -41,14 +41,14 @@ export function UserManagement({ currentEmail }: { currentEmail: string | null }
   }
 
   return <Card>
-    <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Users className="h-4 w-4 text-primary" />Users &amp; roles</CardTitle><CardDescription>Users appear after their first sign-in. Assign a role and optional team.</CardDescription></CardHeader>
+    <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Users className="h-4 w-4 text-primary" />Users &amp; roles</CardTitle><CardDescription>Users appear after their first sign-in. Admins cannot modify or assign the Owner role.</CardDescription></CardHeader>
     <CardContent className="space-y-3">
       {loading ? <p className="text-sm text-muted-foreground">Loading users...</p> : null}
       {users.map((user) => <div key={user.email} className="grid gap-3 rounded-md border p-3 md:grid-cols-[minmax(0,1fr)_140px_150px_auto] md:items-center">
         <p className="min-w-0 truncate text-sm font-medium">{user.email}</p>
-        <Select value={user.role} disabled={user.email === currentEmail} onValueChange={(role: UserRole) => change(user.email, { role })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{USER_ROLES.map((role) => <SelectItem key={role} value={role}>{role}</SelectItem>)}</SelectContent></Select>
-        <Input value={user.team ?? ''} placeholder="Team" onChange={(event) => change(user.email, { team: event.target.value || null })} />
-        <Button size="sm" onClick={() => void save(user)}>Save</Button>
+        <Select value={user.role} disabled={user.email === currentEmail || (currentRole === 'admin' && user.role === 'owner')} onValueChange={(role: UserRole) => change(user.email, { role })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{USER_ROLES.filter((role) => currentRole === 'owner' || role !== 'owner').map((role) => <SelectItem key={role} value={role}>{role}</SelectItem>)}</SelectContent></Select>
+        <Input disabled={currentRole === 'admin' && user.role === 'owner'} value={user.team ?? ''} placeholder="Team" onChange={(event) => change(user.email, { team: event.target.value || null })} />
+        <Button size="sm" disabled={currentRole === 'admin' && user.role === 'owner'} onClick={() => void save(user)}>Save</Button>
       </div>)}
     </CardContent>
   </Card>;

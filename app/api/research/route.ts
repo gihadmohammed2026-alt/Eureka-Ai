@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { authorize } from '@/lib/auth/authorize';
 
 export const runtime = 'nodejs';
 const settingsSchema = z.object({ depth: z.enum(['quick','balanced','deep']).default('balanced'), language: z.string().max(80).default('Auto'), country: z.string().max(120).default('Global'), timeframe: z.string().max(120).default('Any time'), maxSources: z.number().int().min(3).max(30).default(12), maxCost: z.number().min(0).max(100).default(0), requireApproval: z.boolean().default(true) });
@@ -6,6 +7,8 @@ const requestSchema = z.object({ query: z.string().min(3).max(40_000), plan: z.a
 interface UrlCitation { type: 'url_citation'; url_citation: { url: string; title?: string; content?: string; }; }
 
 export async function POST(request: Request) {
+  const authorization = await authorize('research.use');
+  if (authorization.response) return authorization.response;
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) return Response.json({ error: 'OpenRouter is not configured' }, { status: 503 });
   const parsed = requestSchema.safeParse(await request.json().catch(() => null));
