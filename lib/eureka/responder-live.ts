@@ -73,6 +73,9 @@ export async function generateResponse(
 
     if (!response.ok || !response.body) {
       const details = await response.json().catch(() => null) as { error?: string } | null;
+      if (response.status === 401 && typeof window !== 'undefined') {
+        window.location.replace('/login');
+      }
       throw new Error(details?.error ?? describeHttpFailure(response.status));
     }
 

@@ -32,6 +32,12 @@ export async function proxy(request: NextRequest) {
   }
 
   if (!session || !isAllowed) {
+    if (pathname.startsWith('/api/')) {
+      return NextResponse.json(
+        { error: 'Your session has expired. Please sign in again.' },
+        { status: 401 }
+      );
+    }
     const url = request.nextUrl.clone();
     url.pathname = '/login';
     return NextResponse.redirect(url);
