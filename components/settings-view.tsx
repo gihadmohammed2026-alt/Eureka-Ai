@@ -12,8 +12,10 @@ import { listSkills } from '@/lib/eureka/skills';
 import { ALL_MODELS, PROVIDERS } from '@/lib/eureka/providers';
 import { toast } from 'sonner';
 import { MemorySettings } from '@/components/memory-settings';
+import { UserManagement } from '@/components/user-management';
+import type { UserRole } from '@/lib/auth/roles';
 
-export function SettingsView() {
+export function SettingsView({ email, role }: { email: string | null; role: UserRole }) {
   const [cacheStats, setCacheStats] = React.useState({ entries: 0, totalHits: 0 });
   const [enableCache, setEnableCache] = React.useState(true);
   const [enableSkills, setEnableSkills] = React.useState(true);
@@ -52,6 +54,8 @@ export function SettingsView() {
           Configure the Reeka orchestrator engine.
         </p>
       </div>
+
+      {role === 'owner' ? <UserManagement currentEmail={email} /> : null}
 
       {/* Engine toggles */}
       <Card>

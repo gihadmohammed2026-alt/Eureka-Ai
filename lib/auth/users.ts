@@ -1,6 +1,7 @@
 import { randomBytes, scryptSync, timingSafeEqual } from 'crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs';
 import path from 'path';
+import { isUserRole, type UserRole } from './roles';
 
 // Local, file-based user store — an alternative to a hosted database for
 // teams that don't want to set up Supabase (or similar) just for login.
@@ -11,8 +12,19 @@ const USERS_FILE = path.join(DATA_DIR, 'users.json');
 
 interface StoredUser {
   email: string;
-  passwordHash: string;
+  passwordHash?: string;
+  role?: UserRole;
+  team?: string | null;
   createdAt: number;
+  lastSignedInAt?: number;
+}
+
+export interface ManagedUser {
+  email: string;
+  role: UserRole;
+  team: string | null;
+  createdAt: number;
+  lastSignedInAt: number | null;
 }
 
 interface UsersFile {
@@ -30,7 +42,26 @@ function readUsers(): UsersFile {
 
 function writeUsers(data: UsersFile) {
   if (!existsSync(DATA_DIR)) mkdirSync(DATA_DIR, { recursive: true });
-  writeFileSync(USERS_FILE, JSON.stringify(data, null, 2), 'utf-8');
+  const temporaryFile = `${USERS_FILE}.tmp`;
+  writeFileSync(temporaryFile, JSON.stringify(data, null, 2), 'utf-8');
+  renameSync(temporaryFile, USERS_FILE);
+}
+
+function defaultRole(email: string): UserRole {
+  const normalized = email.toLowerCase();
+  return (process.env.EUREKA_OWNER_EMAILS ?? '').split(',').some((item) => item.trim().toLowerCase() === normalized)
+    ? 'owner'
+    : 'member';
+}
+
+function managed(user: StoredUser): ManagedUser {
+  return {
+    email: user.email,
+    role: isUserRole(user.role) ? user.role : defaultRole(user.email),
+    team: user.team?.trim() || null,
+    createdAt: user.createdAt,
+    lastSignedInAt: user.lastSignedInAt ?? null,
+  };
 }
 
 function hashPassword(password: string): string {
@@ -57,7 +88,7 @@ export function createUser(email: string, password: string): StoredUser {
   if (data.users.some((user) => user.email.toLowerCase() === email.toLowerCase())) {
     throw new Error('An account with this email already exists.');
   }
-  const user: StoredUser = { email, passwordHash: hashPassword(password), createdAt: Date.now() };
+  const user: StoredUser = { email, passwordHash: hashPassword(password), role: defaultRole(email), team: null, createdAt: Date.now() };
   data.users.push(user);
   writeUsers(data);
   return user;
@@ -65,5 +96,44 @@ export function createUser(email: string, password: string): StoredUser {
 
 export function verifyPassword(email: string, password: string): boolean {
   const user = findUserByEmail(email);
-  return Boolean(user && matchesPasswordHash(password, user.passwordHash));
+  return Boolean(user?.passwordHash && matchesPasswordHash(password, user.passwordHash));
+}
+
+export function ensureUser(email: string): ManagedUser {
+  const data = readUsers();
+  let user = data.users.find((item) => item.email.toLowerCase() === email.toLowerCase());
+  if (!user) {
+    user = { email: email.toLowerCase(), role: defaultRole(email), team: null, createdAt: Date.now() };
+    data.users.push(user);
+  }
+  user.role = isUserRole(user.role) ? user.role : defaultRole(email);
+  user.lastSignedInAt = Date.now();
+  writeUsers(data);
+  return managed(user);
+}
+
+export function getManagedUser(email: string): ManagedUser | null {
+  const user = findUserByEmail(email);
+  return user ? managed(user) : null;
+}
+
+export function listManagedUsers(): ManagedUser[] {
+  const data = readUsers();
+  for (const email of (process.env.EUREKA_OWNER_EMAILS ?? '').split(',').map((item) => item.trim().toLowerCase()).filter(Boolean)) {
+    if (!data.users.some((user) => user.email.toLowerCase() === email)) {
+      data.users.push({ email, role: 'owner', team: null, createdAt: Date.now() });
+    }
+  }
+  writeUsers(data);
+  return data.users.map(managed).sort((a, b) => a.email.localeCompare(b.email));
+}
+
+export function updateManagedUser(email: string, role: UserRole, team: string | null): ManagedUser {
+  const data = readUsers();
+  const user = data.users.find((item) => item.email.toLowerCase() === email.toLowerCase());
+  if (!user) throw new Error('User not found.');
+  user.role = role;
+  user.team = team?.trim() || null;
+  writeUsers(data);
+  return managed(user);
 }

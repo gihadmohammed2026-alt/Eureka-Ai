@@ -52,6 +52,7 @@ import { WorkspaceSidecar } from '@/components/workspace-sidecar';
 import { ClarificationCard } from '@/components/clarification-card';
 import { clearSavedResearchRun, getSavedResearchRun, memoryContext, resultToArtifact, saveResearchRun, type SavedResearchRun, type WorkspaceArtifact } from '@/lib/eureka/workspace';
 import type { ImageAttachment } from '@/lib/eureka/file-context';
+import type { UserRole } from '@/lib/auth/roles';
 
 type View = 'landing' | 'chat' | 'analytics' | 'settings';
 
@@ -75,6 +76,7 @@ export function AppShell() {
   const [loadingEvents, setLoadingEvents] = React.useState(false);
   const [analyticsConversationId, setAnalyticsConversationId] = React.useState<string | null>(null);
   const [userEmail, setUserEmail] = React.useState<string | null>(null);
+  const [userRole, setUserRole] = React.useState<UserRole>('member');
   const [userDataReady, setUserDataReady] = React.useState(false);
   const [compareMode, setCompareMode] = React.useState(false);
   const [compareSelection, setCompareSelection] = React.useState<CompareSelection>({
@@ -104,7 +106,7 @@ export function AppShell() {
     async function initializeUserData() {
       try {
         const response = await fetch('/api/auth/me', { cache: 'no-store' });
-        const body = await response.json() as { email?: string | null; demoMode?: boolean };
+        const body = await response.json() as { email?: string | null; demoMode?: boolean; role?: UserRole };
         if (!response.ok && !body.demoMode) {
           window.location.replace('/login');
           return;
@@ -118,6 +120,7 @@ export function AppShell() {
         const owner = body.email ?? 'local-demo';
         setStorageOwner(owner);
         setUserEmail(body.email ?? null);
+        setUserRole(body.role ?? (body.demoMode ? 'owner' : 'member'));
         await refreshConversations();
         if (cancelled) return;
         setUserDataReady(true);
@@ -839,7 +842,7 @@ export function AppShell() {
         ) : view === 'settings' ? (
           <ScrollArea className="flex-1">
             <div className="p-4 md:p-6">
-              <SettingsView />
+              <SettingsView email={userEmail} role={userRole} />
             </div>
           </ScrollArea>
         ) : (
