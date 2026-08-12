@@ -63,11 +63,21 @@ function jaccard(a: Set<string>, b: Set<string>): number {
   return union === 0 ? 0 : intersection / union;
 }
 
+// Failure messages (current and legacy wording) must never be served from
+// cache as if they were real answers — otherwise a single transient upstream
+// error gets replayed forever for every similar prompt. This also purges
+// entries poisoned before this check existed.
+function looksLikeFailure(answer: string): boolean {
+  return /^Reeka (couldn't|could not) (answer|generate)/i.test(answer.trim());
+}
+
 export function checkCache(
   prompt: string,
   estimatedCost: number
 ): CacheResult {
-  const cache = loadCache();
+  const rawCache = loadCache();
+  const cache = rawCache.filter((entry) => !looksLikeFailure(entry.answer));
+  if (cache.length !== rawCache.length) saveCache(cache);
   const normalized = normalize(prompt);
   const queryShingles = shingles(normalized);
 
@@ -102,6 +112,7 @@ export function storeInCache(
   tokensSaved: number,
   costSaved: number
 ): void {
+  if (looksLikeFailure(answer)) return;
   const cache = loadCache();
   const normalized = normalize(prompt);
   // Avoid duplicates
