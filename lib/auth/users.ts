@@ -47,17 +47,19 @@ function writeUsers(data: UsersFile) {
   renameSync(temporaryFile, USERS_FILE);
 }
 
-function defaultRole(email: string): UserRole {
+function isConfiguredOwner(email: string): boolean {
   const normalized = email.toLowerCase();
-  return (process.env.EUREKA_OWNER_EMAILS ?? '').split(',').some((item) => item.trim().toLowerCase() === normalized)
-    ? 'owner'
-    : 'member';
+  return (process.env.EUREKA_OWNER_EMAILS ?? '').split(',').some((item) => item.trim().toLowerCase() === normalized);
+}
+
+function defaultRole(email: string): UserRole {
+  return isConfiguredOwner(email) ? 'owner' : 'member';
 }
 
 function managed(user: StoredUser): ManagedUser {
   return {
     email: user.email,
-    role: isUserRole(user.role) ? user.role : defaultRole(user.email),
+    role: isConfiguredOwner(user.email) ? 'owner' : isUserRole(user.role) ? user.role : defaultRole(user.email),
     team: user.team?.trim() || null,
     createdAt: user.createdAt,
     lastSignedInAt: user.lastSignedInAt ?? null,
@@ -106,7 +108,7 @@ export function ensureUser(email: string): ManagedUser {
     user = { email: email.toLowerCase(), role: defaultRole(email), team: null, createdAt: Date.now() };
     data.users.push(user);
   }
-  user.role = isUserRole(user.role) ? user.role : defaultRole(email);
+  user.role = isConfiguredOwner(email) ? 'owner' : isUserRole(user.role) ? user.role : defaultRole(email);
   user.lastSignedInAt = Date.now();
   writeUsers(data);
   return managed(user);
@@ -120,15 +122,16 @@ export function getManagedUser(email: string): ManagedUser | null {
 export function listManagedUsers(): ManagedUser[] {
   const data = readUsers();
   for (const email of (process.env.EUREKA_OWNER_EMAILS ?? '').split(',').map((item) => item.trim().toLowerCase()).filter(Boolean)) {
-    if (!data.users.some((user) => user.email.toLowerCase() === email)) {
-      data.users.push({ email, role: 'owner', team: null, createdAt: Date.now() });
-    }
+    const configuredOwner = data.users.find((user) => user.email.toLowerCase() === email);
+    if (configuredOwner) configuredOwner.role = 'owner';
+    else data.users.push({ email, role: 'owner', team: null, createdAt: Date.now() });
   }
   writeUsers(data);
   return data.users.map(managed).sort((a, b) => a.email.localeCompare(b.email));
 }
 
 export function updateManagedUser(email: string, role: UserRole, team: string | null): ManagedUser {
+  if (isConfiguredOwner(email) && role !== 'owner') throw new Error('Configured Owner accounts cannot be demoted.');
   const data = readUsers();
   const user = data.users.find((item) => item.email.toLowerCase() === email.toLowerCase());
   if (!user) throw new Error('User not found.');
