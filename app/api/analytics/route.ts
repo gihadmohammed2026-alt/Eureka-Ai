@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { isAllowedEmail } from '@/lib/auth/domain';
 import { buildUserAccess } from '@/lib/auth/access';
-import { getServerSupabase, resolveUserAccess } from '@/lib/auth/access-server';
+import { resolveUserAccess } from '@/lib/auth/access-server';
 import { isAuthConfigured, SESSION_COOKIE_NAME, verifySessionToken } from '@/lib/auth/session';
+import { appendUsageEvent, readUsageEvents } from '@/lib/analytics-store-server';
 
 export const runtime = 'nodejs';
 
@@ -19,40 +20,30 @@ async function currentIdentity(): Promise<{ email: string; demoMode: boolean } |
 export async function GET(request: NextRequest) {
   const identity = await currentIdentity();
   if (!identity) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  const supabase = getServerSupabase();
-  if (!supabase) return NextResponse.json({ error: 'Server analytics storage is not configured.' }, { status: 503 });
-
   const { email } = identity;
   const access = identity.demoMode ? buildUserAccess('owner') : await resolveUserAccess(email);
   const rawDays = Number(request.nextUrl.searchParams.get('days') ?? 30);
   const days = Number.isFinite(rawDays) ? Math.min(Math.max(Math.trunc(rawDays), 1), 365) : 30;
   const conversationId = request.nextUrl.searchParams.get('conversationId');
-  const since = new Date(Date.now() - days * 86400000).toISOString();
-  let query = supabase.from('usage_events').select('*').gte('created_at', since).order('created_at', { ascending: true });
-
-  if (conversationId) query = query.eq('conversation_id', conversationId);
-  if (access.analyticsScope === 'own') query = query.ilike('actor_email', email);
-  if (access.analyticsScope === 'team') {
-    query = access.teamId ? query.eq('team_id', access.teamId) : query.ilike('actor_email', email);
-  }
-  if (access.analyticsScope === 'organization' && access.organizationId) {
-    query = query.eq('organization_id', access.organizationId);
-  }
-
-  const { data, error } = await query;
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  const since = Date.now() - days * 86400000;
+  const data = readUsageEvents().filter((event) => {
+    if (new Date(event.created_at).getTime() < since) return false;
+    if (conversationId && event.conversation_id !== conversationId) return false;
+    if (access.analyticsScope === 'own') return event.actor_email.toLowerCase() === email;
+    if (access.analyticsScope === 'team') {
+      return access.teamId ? event.team_id === access.teamId : event.actor_email.toLowerCase() === email;
+    }
+    return true;
+  });
   const events = access.canViewBilling
-    ? data ?? []
-    : (data ?? []).map((event) => ({ ...event, cost: 0, baseline_cost: 0, savings: 0 }));
+    ? data
+    : data.map((event) => ({ ...event, cost: 0, baseline_cost: 0, savings: 0 }));
   return NextResponse.json({ events, scope: access.analyticsScope });
 }
 
 export async function POST(request: NextRequest) {
   const identity = await currentIdentity();
   if (!identity) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  const supabase = getServerSupabase();
-  if (!supabase) return NextResponse.json({ error: 'Server analytics storage is not configured.' }, { status: 503 });
-
   const { email } = identity;
   const access = identity.demoMode ? buildUserAccess('owner') : await resolveUserAccess(email);
   const body = await request.json() as Record<string, unknown>;
@@ -76,7 +67,6 @@ export async function POST(request: NextRequest) {
     organization_id: access.organizationId,
     team_id: access.teamId,
   };
-  const { error } = await supabase.from('usage_events').insert(allowed);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  appendUsageEvent({ ...allowed, organization_id: 'eureka-digital', team_id: access.teamId, actor_email: email });
   return NextResponse.json({ ok: true }, { status: 201 });
 }

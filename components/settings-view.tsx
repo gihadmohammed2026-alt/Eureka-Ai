@@ -13,6 +13,7 @@ import { ALL_MODELS, PROVIDERS } from '@/lib/eureka/providers';
 import { toast } from 'sonner';
 import { MemorySettings } from '@/components/memory-settings';
 import { analyticsScopeLabel, type UserAccess } from '@/lib/auth/access';
+import { UserManagement } from '@/components/user-management';
 
 export function SettingsView({ email, access }: { email: string | null; access: UserAccess }) {
   const [cacheStats, setCacheStats] = React.useState({ entries: 0, totalHits: 0 });
@@ -79,6 +80,8 @@ export function SettingsView({ email, access }: { email: string | null; access: 
           </p>
         </CardContent>
       </Card>
+
+      {access.role === 'owner' ? <UserManagement currentEmail={email} /> : null}
 
       {/* Engine toggles */}
       <Card>

@@ -1,7 +1,5 @@
 'use client';
 
-import { isSupabaseConfigured } from './supabase';
-import { getLocalUsageEvents } from './db-safe';
 import { PROVIDERS } from './eureka/providers';
 import type { UsageStats } from './eureka/types';
 
@@ -29,15 +27,6 @@ export interface DbUsageEvent {
 }
 
 export function fetchUsageEvents(days = 30, conversationId?: string): Promise<DbUsageEvent[]> {
-  if (!isSupabaseConfigured()) {
-    const cutoff = Date.now() - days * 86400000;
-    return Promise.resolve(
-      getLocalUsageEvents().filter((event) =>
-        new Date(event.created_at).getTime() >= cutoff &&
-        (!conversationId || event.conversation_id === conversationId)
-      ) as DbUsageEvent[]
-    );
-  }
   const params = new URLSearchParams({ days: String(days) });
   if (conversationId) params.set('conversationId', conversationId);
   return fetch(`/api/analytics?${params}`, { cache: 'no-store' }).then(async (response) => {
