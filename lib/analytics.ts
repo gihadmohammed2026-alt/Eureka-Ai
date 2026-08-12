@@ -27,10 +27,10 @@ export interface DbUsageEvent {
   created_at: string;
 }
 
-export async function fetchUsageEvents(days = 30, conversationId?: string): Promise<DbUsageEvent[]> {
+export async function fetchUsageEvents(days = 30, conversationId?: string, currentUser?: { email: string | null; team: string | null }): Promise<DbUsageEvent[]> {
   const cutoff = Date.now() - days * 86400000;
   const localEvents = !isSupabaseConfigured()
-    ? getLocalUsageEvents().filter((event) => new Date(event.created_at).getTime() >= cutoff && (!conversationId || event.conversation_id === conversationId)) as DbUsageEvent[]
+    ? getLocalUsageEvents().filter((event) => new Date(event.created_at).getTime() >= cutoff && (!conversationId || event.conversation_id === conversationId)).map((event) => ({ ...event, email: currentUser?.email ?? undefined, team: currentUser?.team ?? null })) as DbUsageEvent[]
     : [];
 
   let sharedEvents: DbUsageEvent[] = [];

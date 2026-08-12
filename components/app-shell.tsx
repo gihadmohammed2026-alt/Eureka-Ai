@@ -641,7 +641,7 @@ export function AppShell() {
   async function loadEvents(conversationId?: string) {
     setLoadingEvents(true);
     try {
-      const evs = await fetchUsageEvents(30, conversationId);
+      const evs = await fetchUsageEvents(30, conversationId, { email: userEmail, team: userTeam });
       setEvents(evs);
     } catch (err) {
       console.error(err);
