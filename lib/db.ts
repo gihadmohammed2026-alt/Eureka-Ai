@@ -214,6 +214,7 @@ export async function deletePromptTemplate(id: string): Promise<void> {
 }
 
 export function recordUsageEvent(trace: OrchestratorTrace, conversationId?: string): Promise<void> {
+  const sb = getSupabase();
   const insert = {
     conversation_id: conversationId || null,
     category: trace.classification.category,
@@ -231,14 +232,7 @@ export function recordUsageEvent(trace: OrchestratorTrace, conversationId?: stri
     fallback_triggered: trace.fallbackTriggered,
     latency_ms: trace.latencyMs,
   };
-  return fetch('/api/analytics', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(insert),
-  }).then(async (response) => {
-    if (!response.ok) {
-      const body = await response.json().catch(() => ({})) as { error?: string };
-      console.error('Failed to record usage event', body.error || response.statusText);
-    }
+  return Promise.resolve(sb.from('usage_events').insert(insert)).then(({ error }) => {
+    if (error) console.error('Failed to record usage event', error);
   });
 }

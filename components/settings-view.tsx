@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Sparkles, Trash2, Database, Activity, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Sparkles, Trash2, Database, Activity, RefreshCw } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -12,10 +12,8 @@ import { listSkills } from '@/lib/eureka/skills';
 import { ALL_MODELS, PROVIDERS } from '@/lib/eureka/providers';
 import { toast } from 'sonner';
 import { MemorySettings } from '@/components/memory-settings';
-import { analyticsScopeLabel, type UserAccess } from '@/lib/auth/access';
-import { UserManagement } from '@/components/user-management';
 
-export function SettingsView({ email, access }: { email: string | null; access: UserAccess }) {
+export function SettingsView() {
   const [cacheStats, setCacheStats] = React.useState({ entries: 0, totalHits: 0 });
   const [enableCache, setEnableCache] = React.useState(true);
   const [enableSkills, setEnableSkills] = React.useState(true);
@@ -54,34 +52,6 @@ export function SettingsView({ email, access }: { email: string | null; access: 
           Configure the Reeka orchestrator engine.
         </p>
       </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <ShieldCheck className="h-4 w-4 text-primary" />
-            Access &amp; permissions
-          </CardTitle>
-          <CardDescription>Your role controls the data and administrative actions available to you.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Metric label="Account" value={email ?? 'Local demo'} />
-            <Metric label="Role" value={access.role.charAt(0).toUpperCase() + access.role.slice(1)} />
-            <Metric label="Analytics" value={analyticsScopeLabel(access.analyticsScope)} />
-          </div>
-          <p className="text-xs text-muted-foreground">
-            {access.canViewBilling
-              ? 'Billing, organization analytics, and member management are enabled.'
-              : access.canManageMembers
-                ? 'Organization analytics and member management are enabled. Billing values remain private.'
-                : access.analyticsScope === 'team'
-                  ? 'Analytics is limited to your assigned team. Billing values remain private.'
-                  : 'Analytics is limited to your own activity. Billing values remain private.'}
-          </p>
-        </CardContent>
-      </Card>
-
-      {access.role === 'owner' ? <UserManagement currentEmail={email} /> : null}
 
       {/* Engine toggles */}
       <Card>

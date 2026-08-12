@@ -1,5 +1,7 @@
 'use client';
 
+import { getSupabase, isSupabaseConfigured } from './supabase';
+import { getLocalUsageEvents } from './db-safe';
 import { PROVIDERS } from './eureka/providers';
 import type { UsageStats } from './eureka/types';
 
@@ -21,18 +23,30 @@ export interface DbUsageEvent {
   fallback_triggered: boolean;
   latency_ms: number;
   created_at: string;
-  actor_email?: string | null;
-  organization_id?: string | null;
-  team_id?: string | null;
 }
 
 export function fetchUsageEvents(days = 30, conversationId?: string): Promise<DbUsageEvent[]> {
-  const params = new URLSearchParams({ days: String(days) });
-  if (conversationId) params.set('conversationId', conversationId);
-  return fetch(`/api/analytics?${params}`, { cache: 'no-store' }).then(async (response) => {
-    const body = await response.json() as { events?: DbUsageEvent[]; error?: string };
-    if (!response.ok) throw new Error(body.error || 'Could not load analytics.');
-    return body.events ?? [];
+  if (!isSupabaseConfigured()) {
+    const cutoff = Date.now() - days * 86400000;
+    return Promise.resolve(
+      getLocalUsageEvents().filter((event) =>
+        new Date(event.created_at).getTime() >= cutoff &&
+        (!conversationId || event.conversation_id === conversationId)
+      ) as DbUsageEvent[]
+    );
+  }
+  const sb = getSupabase();
+  const since = new Date();
+  since.setDate(since.getDate() - days);
+  let query = sb
+    .from('usage_events')
+    .select('*')
+    .gte('created_at', since.toISOString())
+    .order('created_at', { ascending: true });
+  if (conversationId) query = query.eq('conversation_id', conversationId);
+  return Promise.resolve(query).then(({ data, error }) => {
+    if (error) throw error;
+    return (data as DbUsageEvent[]) || [];
   });
 }
 

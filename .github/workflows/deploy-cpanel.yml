@@ -1,4 +1,4 @@
-name: Build for cPanel
+name: Deploy to cPanel
 
 on:
   push:
@@ -63,5 +63,10 @@ jobs:
           CPANEL_PORT: ${{ secrets.CPANEL_PORT }}
         run: scp -i ~/.ssh/cpanel_key -P "${CPANEL_PORT:-22}" reeka-deploy.tar.gz "eureka@${CPANEL_HOST}:/home/eureka/reeka-deploy.tar.gz"
 
-      - name: cPanel activation instructions
-        run: echo "Archive uploaded. In cPanel Git Version Control, click Update from Remote, then Deploy HEAD Commit."
+      - name: Activate deployment
+        env:
+          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
+          CPANEL_PORT: ${{ secrets.CPANEL_PORT }}
+        run: |
+          ssh -i ~/.ssh/cpanel_key -p "${CPANEL_PORT:-22}" "eureka@${CPANEL_HOST}" \
+            'set -e; cd /home/eureka/reeka.eureka.digital; tar -xzf /home/eureka/reeka-deploy.tar.gz; rm -f /home/eureka/reeka-deploy.tar.gz; mkdir -p tmp; touch tmp/restart.txt'

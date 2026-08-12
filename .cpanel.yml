@@ -1,6 +1,6 @@
 ---
 deployment:
   tasks:
-    # GitHub Actions builds and uploads the archive. cPanel only activates it;
-    # shared hosting does not have enough memory to build Next.js safely.
-    - /bin/bash -lc 'set -e; test -f /home/eureka/reeka-deploy.tar.gz; cd /home/eureka/reeka.eureka.digital; tar -xzf /home/eureka/reeka-deploy.tar.gz; rm -f /home/eureka/reeka-deploy.tar.gz; mkdir -p data tmp; chmod 700 data; touch tmp/restart.txt'
+    # GitHub Actions builds and uploads .next plus production node_modules.
+    # Shared cPanel hosting is limited to about 384 MB and must not rebuild Next.js.
+    - /bin/bash -lc 'cd /home/eureka/reeka.eureka.digital && mkdir -p tmp && touch tmp/restart.txt'
