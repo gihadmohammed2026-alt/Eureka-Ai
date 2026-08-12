@@ -55,23 +55,39 @@ export function downloadWord(content: string): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function preparePdfWindow(): Window | null {
-  const popup = window.open('', '_blank');
-  if (popup) {
-    popup.opener = null;
-    popup.document.write('<!doctype html><meta charset="utf-8"><title>Preparing PDF</title><body style="font:16px Arial;padding:32px">Preparing your document...</body>');
-    popup.document.close();
-  }
-  return popup;
+export function preparePdfFrame(): HTMLIFrameElement {
+  const frame = document.createElement('iframe');
+  frame.setAttribute('aria-hidden', 'true');
+  frame.style.position = 'fixed';
+  frame.style.width = '1px';
+  frame.style.height = '1px';
+  frame.style.right = '0';
+  frame.style.bottom = '0';
+  frame.style.border = '0';
+  frame.style.opacity = '0';
+  frame.style.pointerEvents = 'none';
+  document.body.appendChild(frame);
+  return frame;
 }
 
-export function printPdf(content: string, preparedWindow?: Window | null): void {
-  const popup = preparedWindow && !preparedWindow.closed ? preparedWindow : window.open('', '_blank');
-  if (!popup) throw new Error('Allow pop-ups to create the PDF.');
-  popup.opener = null;
-  popup.document.open();
-  popup.document.write(documentHtml(content));
-  popup.document.close();
-  popup.focus();
-  window.setTimeout(() => popup.print(), 250);
+export function discardPdfFrame(frame?: HTMLIFrameElement | null): void {
+  frame?.remove();
+}
+
+export function printPdf(content: string, preparedFrame?: HTMLIFrameElement | null): void {
+  const frame = preparedFrame?.isConnected ? preparedFrame : preparePdfFrame();
+  const printWindow = frame.contentWindow;
+  const printDocument = frame.contentDocument;
+  if (!printWindow || !printDocument) {
+    frame.remove();
+    throw new Error('Could not prepare the PDF.');
+  }
+  printDocument.open();
+  printDocument.write(documentHtml(content));
+  printDocument.close();
+  printWindow.onafterprint = () => frame.remove();
+  window.setTimeout(() => {
+    printWindow.focus();
+    printWindow.print();
+  }, 250);
 }
