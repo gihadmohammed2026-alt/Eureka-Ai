@@ -176,6 +176,7 @@ export function Charts({ events }: ChartsProps) {
                     outerRadius={80}
                     innerRadius={40}
                     paddingAngle={2}
+                    isAnimationActive={false}
                   >
                     {providers.map((p, i) => (
                       <Cell
