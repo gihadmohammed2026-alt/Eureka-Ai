@@ -20,7 +20,6 @@ import { toast } from 'sonner';
 import type { ChatMessage } from '@/lib/eureka/types';
 import { orchestrate } from '@/lib/eureka/orchestrator';
 import { generateImage, ImageGenerationError, looksLikeImageGenerationRequest } from '@/lib/eureka/image';
-import { documentMessage, generateDocument, requestedDocumentFormat } from '@/lib/eureka/document';
 import {
   createConversation,
   listConversations,
@@ -348,28 +347,6 @@ export function AppShell() {
     const wantsGeneratedImage = imageMode || (
       !researchMode && !compareMode && !options?.images?.length && looksLikeImageGenerationRequest(text)
     );
-
-    const documentFormat = !researchMode && !compareMode && !imageMode ? requestedDocumentFormat(text) : null;
-    if (documentFormat) {
-      const assistantId = crypto.randomUUID();
-      setMessages((current) => [...current, { id: assistantId, role: 'assistant', content: '', createdAt: Date.now() }]);
-      try {
-        const document = await generateDocument(promptForModel, documentFormat);
-        const content = documentMessage(document);
-        setMessages((current) => current.map((message) => message.id === assistantId ? { ...message, content, model: document.model, provider: 'openrouter' } : message));
-        await addMessage(convId!, { role: 'user', content: text + attachmentNote, createdAt: userMsg.createdAt });
-        await addMessage(convId!, { role: 'assistant', content, model: document.model, provider: 'openrouter', tokens: 0, cost: 0, saved: 0, viaSkill: false, viaCache: false, createdAt: Date.now() });
-        await touchConversation(convId!);
-        refreshConversations();
-      } catch (error) {
-        const content = `Reeka could not create the document: ${error instanceof Error ? error.message : 'Unknown error'}`;
-        setMessages((current) => current.map((message) => message.id === assistantId ? { ...message, content } : message));
-        toast.error('Document generation failed');
-      } finally {
-        setStreaming(false);
-      }
-      return;
-    }
 
     if (wantsGeneratedImage) {
       const assistantId = crypto.randomUUID();
