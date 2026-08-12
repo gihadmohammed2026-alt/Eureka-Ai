@@ -50,6 +50,12 @@ export async function PATCH(request: Request) {
   } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : 'Could not update user.' }, { status: 400 }); }
 }
 
+// Some shared cPanel stacks block PATCH even when the Next.js route exists.
+// POST uses the same validated update path for broad proxy compatibility.
+export async function POST(request: Request) {
+  return PATCH(request);
+}
+
 export async function DELETE(request: Request) {
   const authorization = await authorize('users.delete');
   if (authorization.response) return authorization.response;

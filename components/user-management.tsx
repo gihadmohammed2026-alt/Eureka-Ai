@@ -45,7 +45,7 @@ export function UserManagement({ currentEmail, currentRole }: { currentEmail: st
   async function save(user: UserRow) {
     setSavingEmail(user.email);
     try {
-      const response = await fetch('/api/users', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(user) });
+      const response = await fetch('/api/users', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(user) });
       const body = await response.json().catch(() => null) as { user?: UserRow; error?: string } | null;
       if (!response.ok || !body?.user) throw new Error(body?.error || `Could not update user (${response.status}).`);
       setUsers((rows) => rows.map((row) => row.email === user.email ? body.user! : row));
