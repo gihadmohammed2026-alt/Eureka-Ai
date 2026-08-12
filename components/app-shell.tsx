@@ -621,6 +621,13 @@ export function AppShell() {
     }
   }
 
+  function handleViewGlobalAnalytics() {
+    setSidebarView('analytics');
+    setAnalyticsConversationId(null);
+    setView('analytics');
+    void loadEvents();
+  }
+
   const stats = React.useMemo(() => aggregateStats(events), [events]);
 
   const activeConversation = conversations.find((item) => item.id === activeId);
@@ -638,7 +645,7 @@ export function AppShell() {
   }
 
   if (view === 'landing') {
-    return <Landing onStart={() => { setView('chat'); setSidebarView('chat'); }} onAnalytics={() => { setAnalyticsConversationId(null); setView('analytics'); setSidebarView('analytics'); void loadEvents(); }} />;
+    return <Landing onStart={() => { setView('chat'); setSidebarView('chat'); }} onAnalytics={handleViewGlobalAnalytics} />;
   }
 
   return (
@@ -654,7 +661,7 @@ export function AppShell() {
         collapsed={collapsed}
         onToggleCollapse={() => setCollapsed((c) => !c)}
         view={sidebarView}
-        onViewChange={handleViewChange}
+        onViewChange={(v) => (v === 'analytics' ? handleViewGlobalAnalytics() : handleViewChange(v))}
         search={search}
         onSearchChange={setSearch}
         mobileOpen={mobileSidebarOpen}
