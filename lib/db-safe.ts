@@ -102,7 +102,7 @@ export async function migrateLocalChatsToServer(): Promise<void> {
   const conversations = read<DbConversation[]>(KEYS.conversations, []);
   const messages = read<LocalMessage[]>(KEYS.messages, []);
   if (conversations.length || messages.length) {
-    await api('/api/conversations/import', { method: 'POST', body: JSON.stringify({ conversations, messages }) });
+    await api('/api/chat-storage', { method: 'POST', body: JSON.stringify({ action: 'import', conversations, messages }) });
   }
   window.localStorage.setItem(marker, 'done');
 }
@@ -116,41 +116,41 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
 
 export async function createConversation(title = 'New chat'): Promise<DbConversation> {
   if (configured()) return remote.createConversation(title);
-  const body = await api<{ conversation: DbConversation }>('/api/conversations', { method: 'POST', body: JSON.stringify({ title }) });
+  const body = await api<{ conversation: DbConversation }>('/api/chat-storage', { method: 'POST', body: JSON.stringify({ action: 'create', title }) });
   return body.conversation;
 }
 
 export async function listConversations(): Promise<DbConversation[]> {
   if (configured()) return remote.listConversations();
-  const body = await api<{ conversations: DbConversation[] }>('/api/conversations');
+  const body = await api<{ conversations: DbConversation[] }>('/api/chat-storage?action=conversations');
   return body.conversations;
 }
 
 export async function updateConversation(id: string, patch: Partial<Pick<DbConversation, 'title' | 'pinned' | 'folder'>>): Promise<void> {
   if (configured()) return remote.updateConversation(id, patch);
-  await api('/api/conversations', { method: 'PATCH', body: JSON.stringify({ id, ...patch }) });
+  await api('/api/chat-storage', { method: 'POST', body: JSON.stringify({ action: 'update', id, ...patch }) });
 }
 
 export async function deleteConversation(id: string): Promise<void> {
   if (configured()) return remote.deleteConversation(id);
-  await api(`/api/conversations?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+  await api('/api/chat-storage', { method: 'POST', body: JSON.stringify({ action: 'delete', id }) });
 }
 
 export async function getMessages(conversationId: string): Promise<ChatMessage[]> {
   if (configured()) return remote.getMessages(conversationId);
-  const body = await api<{ messages: ChatMessage[] }>(`/api/conversations/messages?conversationId=${encodeURIComponent(conversationId)}`);
+  const body = await api<{ messages: ChatMessage[] }>(`/api/chat-storage?action=messages&conversationId=${encodeURIComponent(conversationId)}`);
   return body.messages;
 }
 
 export async function addMessage(conversationId: string, message: Omit<ChatMessage, 'id'> & { createdAt?: number }): Promise<ChatMessage> {
   if (configured()) return remote.addMessage(conversationId, message);
-  const body = await api<{ message: ChatMessage }>('/api/conversations/messages', { method: 'POST', body: JSON.stringify({ conversationId, message }) });
+  const body = await api<{ message: ChatMessage }>('/api/chat-storage', { method: 'POST', body: JSON.stringify({ action: 'message', conversationId, message }) });
   return body.message;
 }
 
 export async function touchConversation(id: string): Promise<void> {
   if (configured()) return remote.touchConversation(id);
-  await api('/api/conversations', { method: 'PATCH', body: JSON.stringify({ id }) });
+  await api('/api/chat-storage', { method: 'POST', body: JSON.stringify({ action: 'update', id }) });
 }
 
 const DEFAULT_SETTINGS: DbAppSettings = { id: 'default', budget_limit: 100, budget_alert_threshold: 80, budget_period: 'monthly' };
