@@ -1,11 +1,13 @@
 import { z } from 'zod';
 import { authorize } from '@/lib/auth/authorize';
 import { addUserMessage, createUserConversation, deleteUserConversation, importUserChats, listUserConversations, listUserMessages, updateUserConversation } from '@/lib/auth/chats';
+import { addUsageEvent } from '@/lib/auth/usage';
 
 export const runtime = 'nodejs';
 
 const idSchema = z.string().uuid();
 const messageSchema = z.object({ role: z.enum(['user', 'assistant', 'system']), content: z.string().max(250_000), createdAt: z.number().optional(), model: z.string().optional(), provider: z.string().optional(), tokens: z.number().optional(), cost: z.number().optional(), saved: z.number().optional(), viaSkill: z.boolean().optional(), viaCache: z.boolean().optional(), trace: z.unknown().optional() });
+const usageSchema = z.object({ conversation_id: z.string().nullable(), category: z.string().nullable(), complexity: z.string().nullable(), provider: z.string().nullable(), model: z.string().nullable(), input_tokens: z.number().nonnegative(), output_tokens: z.number().nonnegative(), total_tokens: z.number().nonnegative(), cost: z.number().nonnegative(), baseline_cost: z.number().nonnegative(), savings: z.number(), cache_hit: z.boolean(), skill_hit: z.boolean(), fallback_triggered: z.boolean(), latency_ms: z.number().nonnegative() });
 
 export async function GET(request: Request) {
   const authorization = await authorize('chat.use');
@@ -46,6 +48,10 @@ export async function POST(request: Request) {
     if (action === 'message') {
       const parsed = z.object({ conversationId: idSchema, message: messageSchema }).parse(body);
       return Response.json({ message: addUserMessage(authorization.user.email, parsed.conversationId, parsed.message as Parameters<typeof addUserMessage>[2]) }, { status: 201 });
+    }
+    if (action === 'usage') {
+      const event = usageSchema.parse(body?.event);
+      return Response.json({ event: addUsageEvent({ ...event, email: authorization.user.email.toLowerCase(), team: authorization.user.team }) }, { status: 201 });
     }
     if (action === 'import') {
       const parsed = z.object({ conversations: z.array(z.object({ id: idSchema, title: z.string().max(200), pinned: z.boolean(), folder: z.string().nullable(), created_at: z.string(), updated_at: z.string() })).max(500), messages: z.array(messageSchema.extend({ id: idSchema, conversationId: idSchema, createdAt: z.number() })).max(20_000) }).parse(body);
