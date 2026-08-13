@@ -16,6 +16,20 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly UserPermission[]> = {
   member: AI_PERMISSIONS,
 };
 
+export const PERMISSION_GROUPS: ReadonlyArray<{
+  label: string;
+  description: string;
+  roles: readonly UserRole[];
+}> = [
+  { label: 'AI tools', description: 'Chat, files, research, compare, and image tools', roles: ['owner', 'admin', 'manager', 'member'] },
+  { label: 'Team analytics', description: 'View activity and usage for assigned teams', roles: ['owner', 'admin', 'manager'] },
+  { label: 'Budgets', description: 'Set monthly AI spending limits', roles: ['owner', 'admin', 'manager'] },
+  { label: 'Templates', description: 'Create and manage shared templates', roles: ['owner', 'admin', 'manager'] },
+  { label: 'User management', description: 'Assign teams, roles, and account status', roles: ['owner', 'admin'] },
+  { label: 'Audit and providers', description: 'Review audit events and provider health', roles: ['owner', 'admin'] },
+  { label: 'Delete users', description: 'Permanently remove non-owner accounts', roles: ['owner'] },
+];
+
 export function hasPermission(role: UserRole, permission: UserPermission): boolean {
   return ROLE_PERMISSIONS[role].includes(permission);
 }

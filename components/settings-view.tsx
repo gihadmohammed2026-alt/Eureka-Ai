@@ -13,6 +13,7 @@ import { ALL_MODELS, PROVIDERS } from '@/lib/eureka/providers';
 import { toast } from 'sonner';
 import { MemorySettings } from '@/components/memory-settings';
 import { UserManagement } from '@/components/user-management';
+import { PermissionOverview } from '@/components/permission-overview';
 import { AuditLog } from '@/components/audit-log';
 import type { UserRole } from '@/lib/auth/roles';
 
@@ -48,7 +49,7 @@ export function SettingsView({ email, role }: { email: string | null; role: User
   const skills = listSkills();
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-6xl space-y-6">
       <div>
         <h2 className="text-2xl font-bold">Settings</h2>
         <p className="text-sm text-muted-foreground mt-1">
@@ -56,6 +57,7 @@ export function SettingsView({ email, role }: { email: string | null; role: User
         </p>
       </div>
 
+      <PermissionOverview currentRole={role} />
       {role !== 'member' ? <UserManagement currentEmail={email} currentRole={role} /> : null}
       {role === 'owner' || role === 'admin' ? <AuditLog /> : null}
 
@@ -193,3 +195,4 @@ function ToggleRow({
 function Metric({ label, value }: { label: string; value: string }) {
   return <div className="rounded-md border p-2"><p className="text-[10px] text-muted-foreground">{label}</p><p className="mt-0.5 text-xs font-medium">{value}</p></div>;
 }
+
