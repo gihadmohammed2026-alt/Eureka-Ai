@@ -846,7 +846,7 @@ export function AppShell() {
                   Export CSV
                 </Button>
               </div>
-              {userRole === 'manager' ? <TeamUsageBreakdown events={events} team={userTeam} /> : null}
+              {userRole === 'admin' || userRole === 'manager' ? <TeamUsageBreakdown events={events} team={userTeam} /> : null}
               <BudgetWidget refreshKey={events.length} userRole={userRole} />
               {loadingEvents ? (
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
