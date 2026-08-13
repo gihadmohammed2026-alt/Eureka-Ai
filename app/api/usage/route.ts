@@ -15,8 +15,8 @@ export async function GET(request: Request) {
   const cutoff = Date.now() - days * 86400000;
   const events = listUsageEvents().filter((event) => {
     if (new Date(event.created_at).getTime() < cutoff || (conversationId && event.conversation_id !== conversationId)) return false;
-    if (actor.role === 'owner' || actor.role === 'admin') return true;
-    if (actor.role === 'manager' && actor.team) return event.team === actor.team;
+    if (actor.role === 'owner') return true;
+    if ((actor.role === 'admin' || actor.role === 'manager') && actor.team) return event.team === actor.team;
     return event.email === actor.email.toLowerCase();
   });
   return Response.json({ events });

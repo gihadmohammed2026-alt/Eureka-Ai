@@ -23,6 +23,10 @@ const schema = z.object({
   team: z.string().max(80).nullable(),
   status: z.enum(['active', 'suspended']).default('active'),
   monthlyBudget: z.number().nonnegative().max(100000).nullable().default(null).transform((value) => value === 0 ? null : value),
+}).superRefine((user, context) => {
+  if ((user.role === 'admin' || user.role === 'manager') && !user.team?.trim()) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ['team'], message: `${user.role === 'admin' ? 'An Admin' : 'A Team Lead'} must be assigned to a team.` });
+  }
 });
 
 export async function PATCH(request: Request) {

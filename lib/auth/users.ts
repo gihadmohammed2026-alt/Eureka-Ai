@@ -141,6 +141,7 @@ export function listManagedUsers(): ManagedUser[] {
 export function updateManagedUser(email: string, role: UserRole, team: string | null, status: UserStatus = 'active', monthlyBudget: number | null = null): ManagedUser {
   if (isConfiguredOwner(email) && role !== 'owner') throw new Error('Configured Owner accounts cannot be demoted.');
   if (isConfiguredOwner(email) && status === 'suspended') throw new Error('Configured Owner accounts cannot be suspended.');
+  if ((role === 'admin' || role === 'manager') && !team?.trim()) throw new Error(`${role === 'admin' ? 'An Admin' : 'A Team Lead'} must be assigned to a team.`);
   const data = readUsers();
   const user = data.users.find((item) => item.email.toLowerCase() === email.toLowerCase());
   if (!user) throw new Error('User not found.');

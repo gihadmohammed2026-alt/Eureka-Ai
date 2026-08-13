@@ -58,6 +58,10 @@ export function UserManagement({ currentEmail, currentRole }: { currentEmail: st
 
   async function save() {
     if (!draft) return;
+    if ((draft.role === 'admin' || draft.role === 'manager') && !draft.team?.trim()) {
+      toast.error(`Choose a team before assigning the ${draft.role === 'admin' ? 'Admin' : 'Team Lead'} role.`);
+      return;
+    }
     setSaving(true);
     try {
       const response = await fetch('/api/users', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(draft) });
@@ -137,14 +141,17 @@ export function UserManagement({ currentEmail, currentRole }: { currentEmail: st
             <div className="flex-1 space-y-5 py-6">
               <div className="rounded-md border bg-muted/20 p-3"><p className="text-sm font-medium">{ROLE_LABELS[draft.role]}</p><p className="mt-1 text-xs leading-relaxed text-muted-foreground">{ROLE_DESCRIPTIONS[draft.role]}</p></div>
               <Field label="Role"><Select value={draft.role} disabled={!canEditUsers || self || protectedOwner} onValueChange={(role: UserRole) => setDraft({ ...draft, role })}><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent>{USER_ROLES.filter((role) => currentRole === 'owner' || role !== 'owner').map((role) => <SelectItem key={role} value={role}>{ROLE_LABELS[role]}</SelectItem>)}</SelectContent></Select>{self ? <Hint>You cannot change your own role.</Hint> : null}</Field>
-              <Field label="Team"><Input value={draft.team ?? ''} disabled={!canEditUsers || protectedOwner} placeholder="No team" onChange={(event) => setDraft({ ...draft, team: event.target.value || null })} /></Field>
+              <Field label={draft.role === 'admin' ? "Admin's team" : draft.role === 'manager' ? "Team Lead's team" : 'Team'}>
+                <Input value={draft.team ?? ''} disabled={!canEditUsers || protectedOwner} placeholder={draft.role === 'admin' || draft.role === 'manager' ? 'Required team name' : 'No team'} aria-required={draft.role === 'admin' || draft.role === 'manager'} onChange={(event) => setDraft({ ...draft, team: event.target.value || null })} />
+                {draft.role === 'admin' || draft.role === 'manager' ? <Hint>{draft.role === 'admin' ? 'The Admin' : 'The Team Lead'} will see analytics for every user assigned to this exact team.</Hint> : null}
+              </Field>
               <Field label="Account status"><Select value={draft.status} disabled={!canEditUsers || self || protectedOwner} onValueChange={(status: 'active' | 'suspended') => setDraft({ ...draft, status })}><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="active">Active</SelectItem><SelectItem value="suspended">Suspended</SelectItem></SelectContent></Select>{self ? <Hint>You cannot suspend your own account.</Hint> : null}</Field>
               <Field label="Monthly budget (USD)"><Input type="number" min="0" step="1" value={draft.monthlyBudget ?? ''} placeholder="No limit" onChange={(event) => setDraft({ ...draft, monthlyBudget: event.target.value ? Number(event.target.value) : null })} /></Field>
             </div>
             <SheetFooter className="gap-2 border-t pt-4">
               {canDelete ? <Button type="button" variant="outline" className="sm:mr-auto" onClick={() => void remove(draft.email)} disabled={saving}><Trash2 className="mr-2 h-4 w-4 text-destructive" />Delete</Button> : null}
               <Button type="button" variant="outline" onClick={() => setDraft(null)} disabled={saving}>Cancel</Button>
-              <Button type="button" onClick={() => void save()} disabled={saving || protectedOwner}>{saving ? 'Saving...' : 'Save changes'}</Button>
+              <Button type="button" onClick={() => void save()} disabled={saving || protectedOwner || ((draft.role === 'admin' || draft.role === 'manager') && !draft.team?.trim())}>{saving ? 'Saving...' : 'Save changes'}</Button>
             </SheetFooter>
           </div> : null}
         </SheetContent>

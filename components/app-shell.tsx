@@ -821,8 +821,10 @@ export function AppShell() {
                       ? `Requests, cost, tokens, and performance for ${activeConversation?.title || 'this conversation'}.`
                       : userRole === 'manager'
                         ? 'Team analytics for ' + (userTeam ?? 'your assigned team') + '.'
-                        : userRole === 'owner' || userRole === 'admin'
+                        : userRole === 'owner'
                           ? 'Track organization-wide requests, cost, savings, and performance.'
+                          : userRole === 'admin'
+                            ? 'Team analytics for ' + (userTeam ?? 'your assigned team') + '.'
                           : 'Track requests, cost, savings, and performance across your AI interactions.'}
                   </p>
                 </div>
