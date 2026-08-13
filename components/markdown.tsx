@@ -29,7 +29,7 @@ function CodeBlock({ language, code }: CodeBlockProps) {
           {copied ? 'Copied!' : 'Copy'}
         </button>
       </div>
-      <pre className="rounded-b-lg border border-border bg-muted/30 p-3 overflow-x-auto text-sm">
+      <pre dir="ltr" className="rounded-b-lg border border-border bg-muted/30 p-3 overflow-x-auto text-left text-sm">
         <code className="font-mono">{code}</code>
       </pre>
     </div>
@@ -99,7 +99,7 @@ export function Markdown({ content }: { content: string }) {
           const Tag = block.ordered ? 'ol' : 'ul';
           return React.createElement(
             Tag,
-            { key: i, className: block.ordered ? 'list-decimal pl-6 my-2 space-y-1' : 'list-disc pl-6 my-2 space-y-1' },
+            { key: i, className: block.ordered ? 'list-decimal ps-6 my-2 space-y-1' : 'list-disc ps-6 my-2 space-y-1' },
             (block.items || []).map((item, j) => (
               <li key={j}>{renderInline(item, `li${i}-${j}`)}</li>
             ))
@@ -107,7 +107,7 @@ export function Markdown({ content }: { content: string }) {
         }
         if (block.type === 'blockquote') {
           return (
-            <blockquote key={i} className="border-l-4 border-primary/40 pl-4 italic text-muted-foreground my-3">
+            <blockquote key={i} className="border-s-4 border-primary/40 ps-4 italic text-muted-foreground my-3">
               {renderInline(block.content, `bq${i}`)}
             </blockquote>
           );
@@ -131,7 +131,7 @@ export function Markdown({ content }: { content: string }) {
                 <thead>
                   <tr>
                     {(block.headers || []).map((h, j) => (
-                      <th key={j} className="border border-border bg-muted px-3 py-1.5 text-left font-semibold">
+                      <th key={j} className="border border-border bg-muted px-3 py-1.5 text-start font-semibold">
                         {renderInline(h, `th${i}-${j}`)}
                       </th>
                     ))}

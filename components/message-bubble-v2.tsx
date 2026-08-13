@@ -10,12 +10,14 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { cn } from '@/lib/utils';
 import { downloadPdf, downloadWord } from '@/lib/client-document-export';
 import { toast } from 'sonner';
+import { isRtlText } from '@/lib/eureka/text-direction';
 
 export function MessageBubble({ message, canViewOperationalDetails = false }: { message: ChatMessage; canViewOperationalDetails?: boolean }) {
   const isUser = message.role === 'user';
   const [showTrace, setShowTrace] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
   const provider = message.provider ? PROVIDERS[message.provider] : null;
+  const rtl = isRtlText(message.content);
 
   const copyMessage = async () => {
     await navigator.clipboard.writeText(message.content);
@@ -36,12 +38,12 @@ export function MessageBubble({ message, canViewOperationalDetails = false }: { 
           <span className="text-muted-foreground">{new Date(message.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
         </div>
         {isUser ? (
-          <div className="rounded-lg bg-secondary px-4 py-3 text-sm leading-relaxed text-secondary-foreground">
+          <div dir={rtl ? 'rtl' : 'ltr'} className={cn('rounded-lg bg-secondary px-4 py-3 text-sm leading-relaxed text-secondary-foreground', rtl ? 'text-right' : 'text-left')}>
             <p className="whitespace-pre-wrap">{message.content}</p>
           </div>
         ) : (
           <div className="w-full">
-            <div className="prose-eureka text-sm leading-relaxed"><Markdown content={message.content} /></div>
+            <div dir={rtl ? 'rtl' : 'ltr'} className={cn('prose-eureka text-sm leading-relaxed', rtl ? 'text-right' : 'text-left')}><Markdown content={message.content} /></div>
             {canViewOperationalDetails && (message.viaSkill || message.viaCache || provider) && (
               <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-3 text-[11px] text-muted-foreground">
                 {message.viaSkill ? <Wrench className="h-3 w-3 text-success" /> : message.viaCache ? <Database className="h-3 w-3 text-info" /> : <Sparkles className="h-3 w-3" style={{ color: provider?.color }} />}

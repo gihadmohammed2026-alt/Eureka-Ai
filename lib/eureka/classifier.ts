@@ -66,17 +66,15 @@ export function classifyRequest(prompt: string): Classification {
     /```|`[^`]+`/.test(prompt);
   const hasMath = MATH_KEYWORDS.some((k) => lower.includes(k)) ||
     /[0-9]\s*[+\-*/=]\s*[0-9]/.test(prompt);
-  const hasTranslation = TRANSLATION_KEYWORDS.some((k) =>
-    lower.includes(k)
-  );
+  const hasTranslation = TRANSLATION_KEYWORDS.some((k) => lower.includes(k)) ||
+    /(ترجم|ترجمة|بالإنجليزية|بالعربية|للعربية|للإنجليزية)/.test(lower);
   const hasCreative = CREATIVE_KEYWORDS.some((k) => lower.includes(k));
-  const hasAnalysis = ANALYSIS_KEYWORDS.some((k) => lower.includes(k));
-  const hasReasoning = REASONING_INDICATORS.some((k) =>
-    lower.includes(k)
-  );
-  const hasKnowledge = /\b(what is|who is|when did|where is|history of|definition of|explain)\b/i.test(
-    lower
-  );
+  const hasAnalysis = ANALYSIS_KEYWORDS.some((k) => lower.includes(k)) ||
+    /(حلل|تحليل|قارن|مقارنة|قي[ّ]?م|تقييم|المميزات والعيوب|الإيجابيات والسلبيات|لخص أهم)/.test(lower);
+  const hasReasoning = REASONING_INDICATORS.some((k) => lower.includes(k)) ||
+    /(ليه|لماذا|إزاي|ازاي|كيف|اشرح|وضح|بالتفصيل|خطوة بخطوة|السبب)/.test(lower);
+  const hasKnowledge = /\b(what is|who is|when did|where is|history of|definition of|explain)\b/i.test(lower) ||
+    /(ما هو|ما هي|من هو|من هي|متى|أين|اين|تاريخ|تعريف)/.test(lower);
 
   let category: RequestCategory = 'simple';
   if (hasTranslation) category = 'translation';
