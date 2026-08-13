@@ -95,52 +95,62 @@ function configured() {
   return isSupabaseConfigured();
 }
 
+export async function migrateLocalChatsToServer(): Promise<void> {
+  if (typeof window === 'undefined') return;
+  const marker = getOwnedStorageKey('eureka-server-chat-migration-v1');
+  if (window.localStorage.getItem(marker) === 'done') return;
+  const conversations = read<DbConversation[]>(KEYS.conversations, []);
+  const messages = read<LocalMessage[]>(KEYS.messages, []);
+  if (conversations.length || messages.length) {
+    await api('/api/conversations/import', { method: 'POST', body: JSON.stringify({ conversations, messages }) });
+  }
+  window.localStorage.setItem(marker, 'done');
+}
+
+async function api<T>(url: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(url, { cache: 'no-store', ...init, headers: init?.body ? { 'Content-Type': 'application/json', ...init.headers } : init?.headers });
+  const body = await response.json().catch(() => null) as (T & { error?: string }) | null;
+  if (!response.ok || !body) throw new Error(body?.error ?? `Chat storage request failed (${response.status}).`);
+  return body;
+}
+
 export async function createConversation(title = 'New chat'): Promise<DbConversation> {
   if (configured()) return remote.createConversation(title);
-  const now = new Date().toISOString();
-  const conversation: DbConversation = { id: crypto.randomUUID(), title, pinned: false, folder: null, created_at: now, updated_at: now };
-  const items = read<DbConversation[]>(KEYS.conversations, []);
-  write(KEYS.conversations, [conversation, ...items]);
-  return conversation;
+  const body = await api<{ conversation: DbConversation }>('/api/conversations', { method: 'POST', body: JSON.stringify({ title }) });
+  return body.conversation;
 }
 
 export async function listConversations(): Promise<DbConversation[]> {
   if (configured()) return remote.listConversations();
-  return read<DbConversation[]>(KEYS.conversations, []).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+  const body = await api<{ conversations: DbConversation[] }>('/api/conversations');
+  return body.conversations;
 }
 
 export async function updateConversation(id: string, patch: Partial<Pick<DbConversation, 'title' | 'pinned' | 'folder'>>): Promise<void> {
   if (configured()) return remote.updateConversation(id, patch);
-  const items = read<DbConversation[]>(KEYS.conversations, []);
-  write(KEYS.conversations, items.map((item) => item.id === id ? { ...item, ...patch, updated_at: new Date().toISOString() } : item));
+  await api('/api/conversations', { method: 'PATCH', body: JSON.stringify({ id, ...patch }) });
 }
 
 export async function deleteConversation(id: string): Promise<void> {
   if (configured()) return remote.deleteConversation(id);
-  write(KEYS.conversations, read<DbConversation[]>(KEYS.conversations, []).filter((item) => item.id !== id));
-  write(KEYS.messages, read<LocalMessage[]>(KEYS.messages, []).filter((item) => item.conversationId !== id));
+  await api(`/api/conversations?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
 export async function getMessages(conversationId: string): Promise<ChatMessage[]> {
   if (configured()) return remote.getMessages(conversationId);
-  return read<LocalMessage[]>(KEYS.messages, [])
-    .filter((item) => item.conversationId === conversationId)
-    .sort((a, b) => a.createdAt - b.createdAt)
-    .map(({ conversationId: _conversationId, ...message }) => message);
+  const body = await api<{ messages: ChatMessage[] }>(`/api/conversations/messages?conversationId=${encodeURIComponent(conversationId)}`);
+  return body.messages;
 }
 
 export async function addMessage(conversationId: string, message: Omit<ChatMessage, 'id'> & { createdAt?: number }): Promise<ChatMessage> {
   if (configured()) return remote.addMessage(conversationId, message);
-  const saved: LocalMessage = { ...message, id: crypto.randomUUID(), conversationId, createdAt: message.createdAt ?? Date.now() };
-  write(KEYS.messages, [...read<LocalMessage[]>(KEYS.messages, []), saved]);
-  const { conversationId: _conversationId, ...chatMessage } = saved;
-  return chatMessage;
+  const body = await api<{ message: ChatMessage }>('/api/conversations/messages', { method: 'POST', body: JSON.stringify({ conversationId, message }) });
+  return body.message;
 }
 
 export async function touchConversation(id: string): Promise<void> {
   if (configured()) return remote.touchConversation(id);
-  const items = read<DbConversation[]>(KEYS.conversations, []);
-  write(KEYS.conversations, items.map((item) => item.id === id ? { ...item, updated_at: new Date().toISOString() } : item));
+  await api('/api/conversations', { method: 'PATCH', body: JSON.stringify({ id }) });
 }
 
 const DEFAULT_SETTINGS: DbAppSettings = { id: 'default', budget_limit: 100, budget_alert_threshold: 80, budget_period: 'monthly' };

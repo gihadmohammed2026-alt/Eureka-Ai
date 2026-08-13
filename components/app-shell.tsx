@@ -32,6 +32,7 @@ import {
   recordUsageEvent,
   recordMeteredUsage,
   setStorageOwner,
+  migrateLocalChatsToServer,
   type DbConversation,
 } from '@/lib/db-safe';
 import {
@@ -123,6 +124,7 @@ export function AppShell() {
 
         const owner = body.email ?? 'local-demo';
         setStorageOwner(owner);
+        await migrateLocalChatsToServer();
         setUserEmail(body.email ?? null);
         setUserRole(body.role ?? (body.demoMode ? 'owner' : 'member'));
         setUserTeam(body.team ?? null);
