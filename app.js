@@ -1,4 +1,12 @@
-process.env.NODE_ENV = 'production';
-process.env.HOSTNAME = '127.0.0.1';
+const { createServer } = require('http');
+const next = require('next');
 
-require('./server.js');
+const port = process.env.PORT || 3000;
+const app = next({ dev: false });
+const handle = app.getRequestHandler();
+
+app.prepare().then(() => {
+  createServer((req, res) => handle(req, res)).listen(port, () => {
+    console.log(`Reeka AI listening on port ${port}`);
+  });
+});
