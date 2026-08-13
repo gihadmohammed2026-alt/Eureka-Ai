@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: reeka-cpanel-production
@@ -45,6 +45,7 @@ jobs:
           cp -R public .next/standalone/public
           mkdir -p .next/standalone/.next
           cp -R .next/static .next/standalone/.next/static
+          rm -rf .next/standalone/data
           tar -C .next/standalone -czf "$GITHUB_WORKSPACE/reeka-deploy.tar.gz" .
 
       - name: Save deployment archive
@@ -55,27 +56,14 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-      - name: Configure SSH
+      - name: Publish archive for cPanel pull deployment
         env:
-          CPANEL_SSH_KEY: ${{ secrets.CPANEL_SSH_KEY }}
-          CPANEL_KNOWN_HOSTS: ${{ secrets.CPANEL_KNOWN_HOSTS }}
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
         run: |
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$CPANEL_SSH_KEY" > ~/.ssh/cpanel_key
-          chmod 600 ~/.ssh/cpanel_key
-          printf '%s\n' "$CPANEL_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          chmod 600 ~/.ssh/known_hosts
-
-      - name: Upload production archive
-        env:
-          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
-          CPANEL_PORT: ${{ secrets.CPANEL_PORT }}
-        run: scp -i ~/.ssh/cpanel_key -P "${CPANEL_PORT:-22}" reeka-deploy.tar.gz "eureka@${CPANEL_HOST}:/home/eureka/reeka-deploy.tar.gz"
-
-      - name: Activate deployment
-        env:
-          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
-          CPANEL_PORT: ${{ secrets.CPANEL_PORT }}
-        run: |
-          ssh -i ~/.ssh/cpanel_key -p "${CPANEL_PORT:-22}" "eureka@${CPANEL_HOST}" \
-            'set -e; cd /home/eureka/reeka.eureka.digital; rm -rf .next node_modules public; tar -xzf /home/eureka/reeka-deploy.tar.gz; rm -f /home/eureka/reeka-deploy.tar.gz; mkdir -p data tmp; chmod 700 data; touch tmp/restart.txt'
+          blob=$(git hash-object -w reeka-deploy.tar.gz)
+          tree=$(printf '100644 blob %s\treeka-deploy.tar.gz\n' "$blob" | git mktree)
+          commit=$(printf 'cPanel deployment for %s\n' "$GITHUB_SHA" | git commit-tree "$tree")
+          git push --force origin "$commit:refs/heads/cpanel-build"
