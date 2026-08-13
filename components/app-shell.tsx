@@ -55,7 +55,7 @@ import { ClarificationCard } from '@/components/clarification-card';
 import { clearSavedResearchRun, getSavedResearchRun, memoryContext, resultToArtifact, saveResearchRun, type SavedResearchRun, type WorkspaceArtifact } from '@/lib/eureka/workspace';
 import type { ImageAttachment } from '@/lib/eureka/file-context';
 import type { UserRole } from '@/lib/auth/roles';
-import { discardPdfFrame, downloadWord, isDocumentCapabilityQuestion, preparePdfFrame, printPdf, requestedDocumentFormat } from '@/lib/client-document-export';
+import { downloadWord, printPdf, requestedDocumentFormat } from '@/lib/client-document-export';
 
 type View = 'landing' | 'chat' | 'analytics' | 'settings';
 
@@ -307,8 +307,7 @@ export function AppShell() {
 
   async function handleSend(text: string, options?: { resumePlan?: string[]; skipClarification?: boolean; images?: ImageAttachment[]; imageConsent?: boolean; fileContext?: string; attachmentNames?: string[] }) {
     const documentFormat = !researchMode && !compareMode && !imageMode ? requestedDocumentFormat(text) : null;
-    const capabilityQuestion = Boolean(documentFormat && isDocumentCapabilityQuestion(text));
-    const preparedPdfFrame = documentFormat === 'pdf' && !capabilityQuestion ? preparePdfFrame() : null;
+    const capabilityQuestion = false;
     let convId = activeId;
     if (!convId) {
       try {
@@ -317,7 +316,6 @@ export function AppShell() {
         setConversations((c) => [conv, ...c]);
         setActiveId(conv.id);
       } catch {
-        discardPdfFrame(preparedPdfFrame);
         toast.error('Could not start a conversation');
         return;
       }
@@ -570,10 +568,10 @@ export function AppShell() {
       );
 
       if (documentFormat === 'word' && !capabilityQuestion) {
-        downloadWord(content);
+        await downloadWord(content);
         toast.success('Word document created');
       } else if (documentFormat === 'pdf' && !capabilityQuestion) {
-        printPdf(content, preparedPdfFrame);
+        await printPdf(content);
         toast.success('PDF document ready to save');
       }
 
@@ -581,7 +579,6 @@ export function AppShell() {
       await touchConversation(convId!);
       refreshConversations();
     } catch (err) {
-      discardPdfFrame(preparedPdfFrame);
       console.error(err);
       const reason = err instanceof Error && err.message ? err.message : 'an unknown error occurred';
       setMessages((m) =>
