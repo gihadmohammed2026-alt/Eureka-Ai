@@ -5,6 +5,7 @@ import { recordAuditEvent } from '@/lib/auth/audit';
 import { hasPermission } from '@/lib/auth/permissions';
 import { isUserRole } from '@/lib/auth/roles';
 import { deleteManagedUser, listManagedUsers, updateManagedUser } from '@/lib/auth/users';
+import { sendRoleChangedEmail } from '@/lib/auth/mail';
 
 export const runtime = 'nodejs';
 
@@ -46,7 +47,19 @@ export async function PATCH(request: Request) {
     const user = updateManagedUser(parsed.data.email, parsed.data.role, parsed.data.team, parsed.data.status, parsed.data.monthlyBudget);
     try { recordAuditEvent(actor.email, 'user.updated', user.email, `role=${user.role}; team=${user.team ?? 'none'}; status=${user.status}; budget=${user.monthlyBudget ?? 'none'}`); }
     catch (error) { console.error('Could not record user audit event', error); }
-    return NextResponse.json({ user });
+    const roleChanged = target.role !== user.role;
+    let emailSent = false;
+    let warning: string | undefined;
+    if (roleChanged) {
+      try {
+        await sendRoleChangedEmail({ email: user.email, previousRole: target.role, newRole: user.role, team: user.team, changedBy: actor.email });
+        emailSent = true;
+      } catch (error) {
+        warning = 'The role was updated, but the notification email could not be sent.';
+        console.error('Role notification email failed', error);
+      }
+    }
+    return NextResponse.json({ user, roleChanged, emailSent, warning });
   } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : 'Could not update user.' }, { status: 400 }); }
 }
 

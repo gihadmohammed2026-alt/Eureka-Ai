@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 import { downloadPdf, downloadWord } from '@/lib/client-document-export';
 import { toast } from 'sonner';
 
-export function MessageBubble({ message }: { message: ChatMessage }) {
+export function MessageBubble({ message, canViewOperationalDetails = false }: { message: ChatMessage; canViewOperationalDetails?: boolean }) {
   const isUser = message.role === 'user';
   const [showTrace, setShowTrace] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
@@ -42,7 +42,7 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
         ) : (
           <div className="w-full">
             <div className="prose-eureka text-sm leading-relaxed"><Markdown content={message.content} /></div>
-            {(message.viaSkill || message.viaCache || provider) && (
+            {canViewOperationalDetails && (message.viaSkill || message.viaCache || provider) && (
               <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-3 text-[11px] text-muted-foreground">
                 {message.viaSkill ? <Wrench className="h-3 w-3 text-success" /> : message.viaCache ? <Database className="h-3 w-3 text-info" /> : <Sparkles className="h-3 w-3" style={{ color: provider?.color }} />}
                 <span>{message.viaSkill ? message.model?.replace('skill:', '') : message.viaCache ? 'Semantic cache' : provider?.label}</span>
@@ -57,9 +57,9 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
               <Tooltip><TooltipTrigger asChild><button type="button" onClick={() => { void downloadPdf(message.content).then(() => toast.success('PDF downloaded')).catch((error) => toast.error(error instanceof Error ? error.message : 'Could not create PDF.')); }} className="rounded p-1.5 transition-colors hover:bg-muted hover:text-foreground" aria-label="Download PDF"><FileDown className="h-3.5 w-3.5" /></button></TooltipTrigger><TooltipContent>Download PDF</TooltipContent></Tooltip>
               <Tooltip><TooltipTrigger asChild><button type="button" className="rounded p-1.5 transition-colors hover:bg-muted hover:text-foreground" aria-label="Helpful"><ThumbsUp className="h-3.5 w-3.5" /></button></TooltipTrigger><TooltipContent>Helpful</TooltipContent></Tooltip>
               <Tooltip><TooltipTrigger asChild><button type="button" className="rounded p-1.5 transition-colors hover:bg-muted hover:text-foreground" aria-label="Not helpful"><ThumbsDown className="h-3.5 w-3.5" /></button></TooltipTrigger><TooltipContent>Not helpful</TooltipContent></Tooltip>
-              {message.trace && <button type="button" onClick={() => setShowTrace((value) => !value)} className="ml-1 flex items-center gap-1 rounded px-2 py-1 text-[11px] transition-colors hover:bg-muted hover:text-foreground"><Route className="h-3 w-3" />{showTrace ? 'Hide route' : 'View route'}</button>}
+              {canViewOperationalDetails && message.trace && <button type="button" onClick={() => setShowTrace((value) => !value)} className="ml-1 flex items-center gap-1 rounded px-2 py-1 text-[11px] transition-colors hover:bg-muted hover:text-foreground"><Route className="h-3 w-3" />{showTrace ? 'Hide route' : 'View route'}</button>}
             </div>
-            {showTrace && message.trace && <div className="mt-3"><TracePanel trace={message.trace} /></div>}
+            {canViewOperationalDetails && showTrace && message.trace && <div className="mt-3"><TracePanel trace={message.trace} /></div>}
           </div>
         )}
       </div>

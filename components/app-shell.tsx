@@ -918,7 +918,7 @@ export function AppShell() {
           />
         )}
         </div>
-        {view === 'chat' && (
+        {view === 'chat' && (userRole === 'owner' || userRole === 'admin') && (
           <RoutingDetails
             message={[...messages].reverse().find((message) => message.role === 'assistant' && message.content)}
             onViewAnalytics={() => handleViewChange('analytics')}
@@ -1052,7 +1052,7 @@ function ChatView({
               <Skeleton className="h-16 w-2/3" />
             </div>
           ) : (
-            messages.map((m) => <MessageBubble key={m.id} message={m} />)
+            messages.map((m) => <MessageBubble key={m.id} message={m} canViewOperationalDetails={userRole === 'owner' || userRole === 'admin'} />)
           )}
           {planForReview && (
             <div className="max-w-2xl mx-auto">

@@ -61,11 +61,12 @@ export function UserManagement({ currentEmail, currentRole }: { currentEmail: st
     setSaving(true);
     try {
       const response = await fetch('/api/users', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(draft) });
-      const body = await response.json().catch(() => null) as { user?: UserRow; error?: string } | null;
+      const body = await response.json().catch(() => null) as { user?: UserRow; error?: string; warning?: string; roleChanged?: boolean; emailSent?: boolean } | null;
       if (!response.ok || !body?.user) throw new Error(body?.error || `Could not update user (${response.status}).`);
       setUsers((rows) => rows.map((row) => row.email === draft.email ? body.user! : row));
       setDraft(null);
-      toast.success(`${draft.email} updated`);
+      if (body.warning) toast.warning(body.warning);
+      else toast.success(`${draft.email} updated${body.roleChanged && body.emailSent ? ' and notified' : ''}`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not update user.');
     } finally {
