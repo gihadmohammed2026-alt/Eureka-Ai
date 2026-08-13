@@ -47,6 +47,14 @@ jobs:
           cp -R .next/static .next/standalone/.next/static
           tar -C .next/standalone -czf "$GITHUB_WORKSPACE/reeka-deploy.tar.gz" .
 
+      - name: Save deployment archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: reeka-cpanel-deployment
+          path: reeka-deploy.tar.gz
+          retention-days: 7
+          if-no-files-found: error
+
       - name: Configure SSH
         env:
           CPANEL_SSH_KEY: ${{ secrets.CPANEL_SSH_KEY }}
