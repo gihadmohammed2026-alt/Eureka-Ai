@@ -856,8 +856,8 @@ export function AppShell() {
                 </Button>
                 </div>
               </div>
-              {userRole === 'owner' || userRole === 'admin' || userRole === 'manager' ? <TeamUsageBreakdown events={events} team={userTeam} role={userRole} /> : null}
-              <BudgetWidget refreshKey={events.length} userRole={userRole} />
+              {!analyticsConversationId && (userRole === 'owner' || userRole === 'admin' || userRole === 'manager') ? <TeamUsageBreakdown events={events} team={userTeam} role={userRole} /> : null}
+              {!analyticsConversationId ? <BudgetWidget refreshKey={events.length} userRole={userRole} /> : null}
               {loadingEvents ? (
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
                   {Array.from({ length: 6 }).map((_, i) => (
