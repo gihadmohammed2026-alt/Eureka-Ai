@@ -65,12 +65,12 @@ export function UserManagement({ currentEmail, currentRole }: { currentEmail: st
     setSaving(true);
     try {
       const response = await fetch('/api/users', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(draft) });
-      const body = await response.json().catch(() => null) as { user?: UserRow; error?: string; warning?: string; roleChanged?: boolean; emailSent?: boolean } | null;
+      const body = await response.json().catch(() => null) as { user?: UserRow; error?: string; warning?: string; changes?: string[]; emailSent?: boolean } | null;
       if (!response.ok || !body?.user) throw new Error(body?.error || `Could not update user (${response.status}).`);
       setUsers((rows) => rows.map((row) => row.email === draft.email ? body.user! : row));
       setDraft(null);
       if (body.warning) toast.warning(body.warning);
-      else toast.success(`${draft.email} updated${body.roleChanged && body.emailSent ? ' and notified' : ''}`);
+      else toast.success(`${draft.email} updated${body.changes?.length && body.emailSent ? ' and notified' : ''}`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not update user.');
     } finally {
@@ -142,7 +142,8 @@ export function UserManagement({ currentEmail, currentRole }: { currentEmail: st
               <div className="rounded-md border bg-muted/20 p-3"><p className="text-sm font-medium">{ROLE_LABELS[draft.role]}</p><p className="mt-1 text-xs leading-relaxed text-muted-foreground">{ROLE_DESCRIPTIONS[draft.role]}</p></div>
               <Field label="Role"><Select value={draft.role} disabled={!canEditUsers || self || protectedOwner} onValueChange={(role: UserRole) => setDraft({ ...draft, role })}><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent>{USER_ROLES.filter((role) => currentRole === 'owner' || role !== 'owner').map((role) => <SelectItem key={role} value={role}>{ROLE_LABELS[role]}</SelectItem>)}</SelectContent></Select>{self ? <Hint>You cannot change your own role.</Hint> : null}</Field>
               <Field label={draft.role === 'admin' ? "Admin's team" : draft.role === 'manager' ? "Team Lead's team" : 'Team'}>
-                <Input value={draft.team ?? ''} disabled={!canEditUsers || protectedOwner} placeholder={draft.role === 'admin' || draft.role === 'manager' ? 'Required team name' : 'No team'} aria-required={draft.role === 'admin' || draft.role === 'manager'} onChange={(event) => setDraft({ ...draft, team: event.target.value || null })} />
+                <Input list="existing-team-options" value={draft.team ?? ''} disabled={!canEditUsers || protectedOwner} placeholder={draft.role === 'admin' || draft.role === 'manager' ? 'Required team name' : 'No team'} aria-required={draft.role === 'admin' || draft.role === 'manager'} onChange={(event) => setDraft({ ...draft, team: event.target.value || null })} />
+                <datalist id="existing-team-options">{teams.map((team) => <option key={team} value={team} />)}</datalist>
                 {draft.role === 'admin' || draft.role === 'manager' ? <Hint>{draft.role === 'admin' ? 'The Admin' : 'The Team Lead'} will see analytics for every user assigned to this exact team.</Hint> : null}
               </Field>
               <Field label="Account status"><Select value={draft.status} disabled={!canEditUsers || self || protectedOwner} onValueChange={(status: 'active' | 'suspended') => setDraft({ ...draft, status })}><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="active">Active</SelectItem><SelectItem value="suspended">Suspended</SelectItem></SelectContent></Select>{self ? <Hint>You cannot suspend your own account.</Hint> : null}</Field>

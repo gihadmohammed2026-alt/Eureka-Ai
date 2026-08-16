@@ -8,9 +8,9 @@ import { isAllowedEmail } from '@/lib/auth/domain';
 const PUBLIC_PATHS = ['/login', '/auth/callback', '/api/auth/', '/api/health', '/api/ready'];
 
 export async function proxy(request: NextRequest) {
-  // Without AUTH_SECRET configured there is no way to sign or verify a
-  // session, so the app keeps working in its original open/local-demo mode.
-  if (!isAuthConfigured()) {
+  // Open demo mode is a development convenience only. Production must never
+  // expose the application when session signing is not configured.
+  if (!isAuthConfigured() && process.env.NODE_ENV !== 'production') {
     return NextResponse.next();
   }
 

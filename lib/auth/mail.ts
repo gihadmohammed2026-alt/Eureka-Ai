@@ -55,6 +55,28 @@ export async function sendRoleChangedEmail({
   });
 }
 
+export async function sendAccountChangedEmail({
+  email,
+  changedBy,
+  changes,
+}: {
+  email: string;
+  changedBy: string;
+  changes: string[];
+}) {
+  if (!isMailConfigured()) throw new Error('Email delivery is not configured');
+  const transporter = await createMailTransport();
+  const lines = changes.map((change) => `- ${change}`).join('\n');
+  const rows = changes.map((change) => `<li style="margin:6px 0">${escapeHtml(change)}</li>`).join('');
+  await transporter.sendMail({
+    from: process.env.SMTP_FROM,
+    to: email,
+    subject: 'Your Reeka AI account was updated',
+    text: `Your Reeka AI account settings were updated by ${changedBy}:\n\n${lines}\n\nSign in to Reeka AI to review your access.`,
+    html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#171717"><h2>Your Reeka AI account was updated</h2><p>The following settings changed:</p><ul>${rows}</ul><p style="font-size:13px;color:#666">Changed by ${escapeHtml(changedBy)}.</p></div>`,
+  });
+}
+
 async function createMailTransport() {
   return process.env.MAIL_TRANSPORT === 'sendmail'
     ? nodemailer.createTransport({

@@ -7,6 +7,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Sidebar } from '@/components/sidebar';
 import { ChatInput } from '@/components/chat-input-v4';
@@ -79,6 +80,7 @@ export function AppShell() {
   const [events, setEvents] = React.useState<DbUsageEvent[]>([]);
   const [loadingEvents, setLoadingEvents] = React.useState(false);
   const [analyticsConversationId, setAnalyticsConversationId] = React.useState<string | null>(null);
+  const [analyticsDays, setAnalyticsDays] = React.useState(30);
   const [userEmail, setUserEmail] = React.useState<string | null>(null);
   const [userRole, setUserRole] = React.useState<UserRole>('member');
   const [userTeam, setUserTeam] = React.useState<string | null>(null);
@@ -375,7 +377,7 @@ export function AppShell() {
         await addMessage(convId!, { role: 'user', content: text, createdAt: userMsg.createdAt });
         await addMessage(convId!, { role: 'assistant', content, model: result.model, provider: 'openrouter', tokens: 0, cost: result.cost, saved: 0, viaSkill: false, viaCache: false, createdAt: Date.now() });
         await touchConversation(convId!);
-        await recordMeteredUsage({ conversationId: convId!, category: 'image', provider: 'openrouter', model: result.model, inputTokens: Math.ceil(text.length / 4), outputTokens: 0, cost: result.cost, latencyMs: 0 });
+        await recordMeteredUsage({ conversationId: convId!, category: 'image', provider: 'openrouter', model: result.model, inputTokens: Math.ceil(text.length / 4), outputTokens: 0, cost: result.cost, latencyMs: 0 }).catch((error) => console.error('Could not record image usage', error));
         refreshConversations();
       } catch (err) {
         const creditError = err instanceof ImageGenerationError && err.code === 'insufficient_credits';
@@ -433,7 +435,7 @@ export function AppShell() {
         await addMessage(convId!, { role: 'user', content: text, createdAt: userMsg.createdAt });
         await addMessage(convId!, { role: 'assistant', content: result.synthesis, model: 'openrouter-auto', provider: 'openrouter', tokens: Math.ceil((text.length + result.synthesis.length) / 4), cost: result.totalCost, saved: 0, viaSkill: false, viaCache: false, createdAt: Date.now() });
         await touchConversation(convId!);
-        await recordMeteredUsage({ conversationId: convId!, category: 'research', provider: 'openrouter', model: result.model ?? 'openrouter-auto', inputTokens: Math.ceil(text.length / 4), outputTokens: Math.max((result.tokensUsed ?? 0) - Math.ceil(text.length / 4), 0), cost: result.totalCost, latencyMs: result.totalLatencyMs });
+        await recordMeteredUsage({ conversationId: convId!, category: 'research', provider: 'openrouter', model: result.model ?? 'openrouter-auto', inputTokens: Math.ceil(text.length / 4), outputTokens: Math.max((result.tokensUsed ?? 0) - Math.ceil(text.length / 4), 0), cost: result.totalCost, latencyMs: result.totalLatencyMs }).catch((error) => console.error('Could not record research usage', error));
         refreshConversations();
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') {
@@ -492,7 +494,7 @@ export function AppShell() {
           createdAt: Date.now(),
         });
         await touchConversation(convId!);
-        await recordMeteredUsage({ conversationId: convId!, category: 'comparison', provider: 'multiple', model: result.modelA.id + ' + ' + result.modelB.id, inputTokens: Math.ceil(text.length / 2), outputTokens: Math.max(result.tokensA + result.tokensB - Math.ceil(text.length / 2), 0), cost: result.costA + result.costB, latencyMs: Math.max(result.latencyMsA, result.latencyMsB) });
+        await recordMeteredUsage({ conversationId: convId!, category: 'comparison', provider: 'multiple', model: result.modelA.id + ' + ' + result.modelB.id, inputTokens: Math.ceil(text.length / 2), outputTokens: Math.max(result.tokensA + result.tokensB - Math.ceil(text.length / 2), 0), cost: result.costA + result.costB, latencyMs: Math.max(result.latencyMsA, result.latencyMsB) }).catch((error) => console.error('Could not record comparison usage', error));
         refreshConversations();
       } catch (err) {
         console.error(err);
@@ -577,7 +579,7 @@ export function AppShell() {
         toast.success('PDF document ready to save');
       }
 
-      await recordUsageEvent(trace, convId);
+      await recordUsageEvent(trace, convId).catch((error) => console.error('Could not record chat usage', error));
       await touchConversation(convId!);
       refreshConversations();
     } catch (err) {
@@ -637,10 +639,10 @@ export function AppShell() {
     }
   }
 
-  async function loadEvents(conversationId?: string) {
+  async function loadEvents(conversationId?: string, days = analyticsDays) {
     setLoadingEvents(true);
     try {
-      const evs = await fetchUsageEvents(30, conversationId, { email: userEmail, team: userTeam });
+      const evs = await fetchUsageEvents(days, conversationId, { email: userEmail, team: userTeam });
       setEvents(evs);
     } catch (err) {
       console.error(err);
@@ -815,7 +817,7 @@ export function AppShell() {
         {view === 'analytics' ? (
           <ScrollArea className="flex-1">
             <div className="p-4 md:p-6 space-y-6 max-w-7xl mx-auto">
-              <div className="flex items-start justify-between gap-4">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                   <h1 className="text-2xl font-bold">{analyticsConversationId ? 'Conversation Analytics' : 'Analytics Dashboard'}</h1>
                   <p className="text-sm text-muted-foreground mt-1">
@@ -830,6 +832,11 @@ export function AppShell() {
                           : 'Track requests, cost, savings, and performance across your AI interactions.'}
                   </p>
                 </div>
+                <div className="flex w-full items-center gap-2 sm:w-auto sm:shrink-0">
+                  <Select value={String(analyticsDays)} onValueChange={(value) => { const days = Number(value); setAnalyticsDays(days); void loadEvents(analyticsConversationId ?? undefined, days); }}>
+                    <SelectTrigger className="min-w-0 flex-1 sm:w-28 sm:flex-none" aria-label="Analytics period"><SelectValue /></SelectTrigger>
+                    <SelectContent><SelectItem value="7">7 days</SelectItem><SelectItem value="30">30 days</SelectItem><SelectItem value="90">90 days</SelectItem><SelectItem value="365">1 year</SelectItem></SelectContent>
+                  </Select>
                 <Button
                   variant="outline"
                   size="sm"
@@ -847,8 +854,9 @@ export function AppShell() {
                   <Download className="h-3.5 w-3.5" />
                   Export CSV
                 </Button>
+                </div>
               </div>
-              {userRole === 'admin' || userRole === 'manager' ? <TeamUsageBreakdown events={events} team={userTeam} /> : null}
+              {userRole === 'owner' || userRole === 'admin' || userRole === 'manager' ? <TeamUsageBreakdown events={events} team={userTeam} role={userRole} /> : null}
               <BudgetWidget refreshKey={events.length} userRole={userRole} />
               {loadingEvents ? (
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
@@ -859,7 +867,7 @@ export function AppShell() {
               ) : (
                 <StatCards stats={stats} />
               )}
-              <Charts events={events} />
+              <Charts events={events} days={analyticsDays} />
 
               {/* Per-provider & per-model breakdown */}
               <div>

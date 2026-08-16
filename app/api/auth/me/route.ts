@@ -10,9 +10,10 @@ export async function GET() {
   // Without AUTH_SECRET configured, proxy.ts already runs the app in open
   // local-demo mode; mirror that here instead of forcing a login the app
   // has no way to satisfy.
-  if (!isAuthConfigured()) {
+  if (!isAuthConfigured() && process.env.NODE_ENV !== 'production') {
     return NextResponse.json({ email: null, demoMode: true, role: 'owner' });
   }
+  if (!isAuthConfigured()) return NextResponse.json({ email: null, demoMode: false, error: 'Authentication is not configured.' }, { status: 503 });
 
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;

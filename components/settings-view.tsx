@@ -15,6 +15,7 @@ import { MemorySettings } from '@/components/memory-settings';
 import { UserManagement } from '@/components/user-management';
 import { PermissionOverview } from '@/components/permission-overview';
 import { AuditLog } from '@/components/audit-log';
+import { SystemManagement } from '@/components/system-management';
 import type { UserRole } from '@/lib/auth/roles';
 
 export function SettingsView({ email, role }: { email: string | null; role: UserRole }) {
@@ -60,6 +61,7 @@ export function SettingsView({ email, role }: { email: string | null; role: User
       <PermissionOverview currentRole={role} />
       {role !== 'member' ? <UserManagement currentEmail={email} currentRole={role} /> : null}
       {role === 'owner' || role === 'admin' ? <AuditLog /> : null}
+      {role === 'owner' || role === 'admin' ? <SystemManagement role={role} /> : null}
 
       {/* Engine toggles */}
       <Card>

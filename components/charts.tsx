@@ -28,6 +28,7 @@ import { PROVIDERS } from '@/lib/eureka/providers';
 
 interface ChartsProps {
   events: DbUsageEvent[];
+  days?: number;
 }
 
 const CHART_COLORS = [
@@ -89,8 +90,9 @@ const tooltipStyle = {
   fontSize: 12,
 };
 
-export function Charts({ events }: ChartsProps) {
-  const daily = React.useMemo(() => buildDailySeries(events, 14), [events]);
+export function Charts({ events, days = 14 }: ChartsProps) {
+  const chartDays = Math.min(days, 30);
+  const daily = React.useMemo(() => buildDailySeries(events, chartDays), [chartDays, events]);
   const providers = React.useMemo(() => buildProviderSeries(events), [events]);
   const categories = React.useMemo(() => buildCategorySeries(events), [events]);
 
@@ -120,7 +122,7 @@ export function Charts({ events }: ChartsProps) {
       {/* Requests over time */}
       <Card className="md:col-span-2">
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm">Requests & Savings (14 days)</CardTitle>
+          <CardTitle className="text-sm">Requests &amp; Savings ({chartDays} days)</CardTitle>
         </CardHeader>
         <CardContent>
           <div ref={requestsRef} style={{ width: '100%', height: 260 }}>
@@ -236,7 +238,7 @@ export function Charts({ events }: ChartsProps) {
       {/* Latency */}
       <Card className="md:col-span-2">
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm">Average Latency (14 days)</CardTitle>
+          <CardTitle className="text-sm">Average Latency ({chartDays} days)</CardTitle>
         </CardHeader>
         <CardContent>
           <div ref={latencyRef} style={{ width: '100%', height: 220 }}>

@@ -5,7 +5,7 @@ import { recordAuditEvent } from '@/lib/auth/audit';
 import { hasPermission } from '@/lib/auth/permissions';
 import { isUserRole } from '@/lib/auth/roles';
 import { deleteManagedUser, listManagedUsers, updateManagedUser } from '@/lib/auth/users';
-import { sendRoleChangedEmail } from '@/lib/auth/mail';
+import { sendAccountChangedEmail } from '@/lib/auth/mail';
 
 export const runtime = 'nodejs';
 
@@ -52,18 +52,23 @@ export async function PATCH(request: Request) {
     try { recordAuditEvent(actor.email, 'user.updated', user.email, `role=${user.role}; team=${user.team ?? 'none'}; status=${user.status}; budget=${user.monthlyBudget ?? 'none'}`); }
     catch (error) { console.error('Could not record user audit event', error); }
     const roleChanged = target.role !== user.role;
+    const changes: string[] = [];
+    if (roleChanged) changes.push(`Role: ${target.role} to ${user.role}`);
+    if (target.team !== user.team) changes.push(`Team: ${target.team ?? 'none'} to ${user.team ?? 'none'}`);
+    if (target.status !== user.status) changes.push(`Account status: ${target.status} to ${user.status}`);
+    if (target.monthlyBudget !== user.monthlyBudget) changes.push(`Monthly budget: ${target.monthlyBudget == null ? 'no limit' : `$${target.monthlyBudget.toFixed(2)}`} to ${user.monthlyBudget == null ? 'no limit' : `$${user.monthlyBudget.toFixed(2)}`}`);
     let emailSent = false;
     let warning: string | undefined;
-    if (roleChanged) {
+    if (changes.length) {
       try {
-        await sendRoleChangedEmail({ email: user.email, previousRole: target.role, newRole: user.role, team: user.team, changedBy: actor.email });
+        await sendAccountChangedEmail({ email: user.email, changes, changedBy: actor.email });
         emailSent = true;
       } catch (error) {
-        warning = 'The role was updated, but the notification email could not be sent.';
-        console.error('Role notification email failed', error);
+        warning = 'The account was updated, but the notification email could not be sent.';
+        console.error('Account notification email failed', error);
       }
     }
-    return NextResponse.json({ user, roleChanged, emailSent, warning });
+    return NextResponse.json({ user, roleChanged, changes, emailSent, warning });
   } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : 'Could not update user.' }, { status: 400 }); }
 }
 

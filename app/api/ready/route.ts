@@ -1,3 +1,16 @@
-﻿import { NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+import { isAuthConfigured } from '@/lib/auth/session';
+
 export const runtime = 'nodejs';
-export async function GET() { const configured = Boolean(process.env.OPENROUTER_API_KEY); return NextResponse.json({ status: configured ? 'ready' : 'not_ready', openrouterConfigured: configured, storage: process.env.NEXT_PUBLIC_SUPABASE_URL ? 'supabase' : 'browser' }, { status: configured ? 200 : 503 }); }
+
+export async function GET() {
+  const openrouterConfigured = Boolean(process.env.OPENROUTER_API_KEY);
+  const authConfigured = isAuthConfigured();
+  const ready = openrouterConfigured && authConfigured;
+  return NextResponse.json({
+    status: ready ? 'ready' : 'not_ready',
+    openrouterConfigured,
+    authConfigured,
+    storage: process.env.NEXT_PUBLIC_SUPABASE_URL ? 'supabase' : 'server-json',
+  }, { status: ready ? 200 : 503 });
+}
