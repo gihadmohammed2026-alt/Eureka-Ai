@@ -533,26 +533,6 @@ export function AppShell() {
         },
       });
 
-      await addMessage(convId!, {
-        role: 'user',
-        content: text + attachmentNote,
-        createdAt: userMsg.createdAt,
-      });
-
-      await addMessage(convId!, {
-        role: 'assistant',
-        content,
-        model: trace.modelUsed,
-        provider: trace.providerUsed,
-        tokens: trace.actualInputTokens + trace.actualOutputTokens,
-        cost: trace.actualCost,
-        saved: trace.savings,
-        viaSkill: trace.usedSkill,
-        viaCache: trace.usedCache,
-        trace,
-        createdAt: Date.now(),
-      });
-
       setMessages((m) =>
         m.map((msg) =>
           msg.id === assistantId
@@ -571,17 +551,50 @@ export function AppShell() {
         )
       );
 
-      if (documentFormat === 'word' && !capabilityQuestion) {
-        await downloadWord(content);
-        toast.success('Word document created');
-      } else if (documentFormat === 'pdf' && !capabilityQuestion) {
-        await printPdf(content);
-        toast.success('PDF document ready to save');
+      if (documentFormat && !capabilityQuestion) {
+        try {
+          if (documentFormat === 'word') {
+            await downloadWord(content);
+            toast.success('Word document created');
+          } else {
+            await printPdf(content);
+            toast.success('PDF document created');
+          }
+        } catch (error) {
+          console.error('Document download failed', error);
+          toast.error(`The answer is ready, but the ${documentFormat.toUpperCase()} file could not be downloaded.`);
+        }
+      }
+
+      let conversationSaved = false;
+      try {
+        await addMessage(convId!, {
+          role: 'user',
+          content: text + attachmentNote,
+          createdAt: userMsg.createdAt,
+        });
+        await addMessage(convId!, {
+          role: 'assistant',
+          content,
+          model: trace.modelUsed,
+          provider: trace.providerUsed,
+          tokens: trace.actualInputTokens + trace.actualOutputTokens,
+          cost: trace.actualCost,
+          saved: trace.savings,
+          viaSkill: trace.usedSkill,
+          viaCache: trace.usedCache,
+          trace,
+          createdAt: Date.now(),
+        });
+        await touchConversation(convId!);
+        conversationSaved = true;
+      } catch (error) {
+        console.error('Could not save chat history', error);
+        toast.warning('The answer is ready, but this message could not be saved to chat history.');
       }
 
       await recordUsageEvent(trace, convId).catch((error) => console.error('Could not record chat usage', error));
-      await touchConversation(convId!);
-      refreshConversations();
+      if (conversationSaved) refreshConversations();
     } catch (err) {
       console.error(err);
       const reason = err instanceof Error && err.message ? err.message : 'an unknown error occurred';
