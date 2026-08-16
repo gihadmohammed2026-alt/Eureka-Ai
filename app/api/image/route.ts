@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { authorize } from '@/lib/auth/authorize';
-import { saveGeneratedImage } from '@/lib/auth/generated-images';
 
 export const runtime = 'nodejs';
 
@@ -89,11 +88,11 @@ export async function POST(request: Request) {
       usage?: { cost?: number };
     } | null;
 
-    const generated = (body?.data ?? [])
+    const images = (body?.data ?? [])
       .filter((item): item is { b64_json: string; media_type?: string } => Boolean(item.b64_json))
-      .map((item) => ({ base64: item.b64_json, mimeType: item.media_type ?? 'image/png' }));
+      .map((item) => `data:${item.media_type ?? 'image/png'};base64,${item.b64_json}`);
 
-    if (!generated.length) {
+    if (!images.length) {
       if (attempt < maxAttempts) continue;
       return Response.json(
         { error: 'The image model declined to generate this image after several attempts. Try rephrasing your description.' },
@@ -101,15 +100,6 @@ export async function POST(request: Request) {
       );
     }
 
-    try {
-      const images = generated.map((item) => {
-        const stored = saveGeneratedImage(authorization.user.email, item.base64, item.mimeType);
-        return `/api/generated-images?id=${encodeURIComponent(stored.id)}`;
-      });
-      return Response.json({ images, cost: body?.usage?.cost ?? 0, model: IMAGE_MODEL });
-    } catch (error) {
-      console.error('Could not persist generated image', error);
-      return Response.json({ error: 'The image was generated but could not be saved on the server.' }, { status: 507 });
-    }
+    return Response.json({ images, cost: body?.usage?.cost ?? 0, model: IMAGE_MODEL });
   }
 }

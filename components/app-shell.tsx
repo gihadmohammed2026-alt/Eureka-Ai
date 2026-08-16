@@ -374,11 +374,9 @@ export function AppShell() {
         const result = await generateImage(text);
         const content = result.images.map((src) => `![${text.slice(0, 80)}](${src})`).join('\n\n');
         setMessages((m) => m.map((msg) => (msg.id === assistantId ? { ...msg, content } : msg)));
-        await addMessage(convId!, { role: 'user', content: text, createdAt: userMsg.createdAt });
-        await addMessage(convId!, { role: 'assistant', content, model: result.model, provider: 'openrouter', tokens: 0, cost: result.cost, saved: 0, viaSkill: false, viaCache: false, createdAt: Date.now() });
-        await touchConversation(convId!);
+        // Generated image bytes intentionally stay in this browser session.
+        // Only the small usage record is persisted, avoiding cPanel request limits.
         await recordMeteredUsage({ conversationId: convId!, category: 'image', provider: 'openrouter', model: result.model, inputTokens: Math.ceil(text.length / 4), outputTokens: 0, cost: result.cost, latencyMs: 0 }).catch((error) => console.error('Could not record image usage', error));
-        refreshConversations();
       } catch (err) {
         const creditError = err instanceof ImageGenerationError && err.code === 'insufficient_credits';
         if (!creditError) console.error(err);

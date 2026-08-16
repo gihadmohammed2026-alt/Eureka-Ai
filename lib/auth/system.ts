@@ -3,7 +3,7 @@ import path from 'path';
 
 const DATA_DIR = path.join(process.cwd(), 'data');
 const BACKUP_DIR = path.join(DATA_DIR, 'backups');
-const DATA_FILES = ['users.json', 'conversations.json', 'messages.json', 'usage.json', 'audit.json', 'generated-images.json'] as const;
+const DATA_FILES = ['users.json', 'conversations.json', 'messages.json', 'usage.json', 'audit.json'] as const;
 
 export interface DataFileStatus {
   name: string;
