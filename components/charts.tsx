@@ -104,7 +104,7 @@ export function Charts({ events, days = 14 }: ChartsProps) {
         );
         const avgLat = dayEvents.length
           ? Math.round(
-              dayEvents.reduce((s, e) => s + e.latency_ms, 0) / dayEvents.length
+              dayEvents.reduce((s, e) => s + (Number.isFinite(Number(e.latency_ms)) ? Number(e.latency_ms) : 0), 0) / dayEvents.length
             )
           : 0;
         return { date: formatDateLabel(d.date), latency: avgLat };

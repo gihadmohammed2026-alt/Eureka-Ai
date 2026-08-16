@@ -5,6 +5,11 @@ import { getLocalUsageEvents } from './db-safe';
 import { PROVIDERS } from './eureka/providers';
 import type { UsageStats } from './eureka/types';
 
+function finiteNumber(value: unknown): number {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : 0;
+}
+
 export interface DbUsageEvent {
   id: string;
   conversation_id: string | null;
@@ -82,18 +87,18 @@ export function aggregateStats(events: DbUsageEvent[]): UsageStats {
 
   let totalLatency = 0;
   for (const e of events) {
-    stats.totalTokens += e.total_tokens;
-    stats.promptTokens += e.input_tokens;
-    stats.completionTokens += e.output_tokens;
-    stats.estimatedCost += Number(e.cost);
-    stats.savedCost += Number(e.savings);
+    stats.totalTokens += finiteNumber(e.total_tokens);
+    stats.promptTokens += finiteNumber(e.input_tokens);
+    stats.completionTokens += finiteNumber(e.output_tokens);
+    stats.estimatedCost += finiteNumber(e.cost);
+    stats.savedCost += finiteNumber(e.savings);
     if (e.cache_hit) {
       stats.cacheHits += 1;
-      stats.cacheSavings += Number(e.baseline_cost);
+      stats.cacheSavings += finiteNumber(e.baseline_cost);
     }
     if (e.skill_hit) {
       stats.skillHits += 1;
-      stats.skillSavings += Number(e.baseline_cost);
+      stats.skillSavings += finiteNumber(e.baseline_cost);
     }
     if (e.model) stats.modelUsage[e.model] = (stats.modelUsage[e.model] || 0) + 1;
     if (e.provider) stats.providerUsage[e.provider] = (stats.providerUsage[e.provider] || 0) + 1;
@@ -101,7 +106,7 @@ export function aggregateStats(events: DbUsageEvent[]): UsageStats {
     stats.dailyUsage[day] = (stats.dailyUsage[day] || 0) + 1;
     const month = e.created_at.slice(0, 7);
     stats.monthlyUsage[month] = (stats.monthlyUsage[month] || 0) + 1;
-    totalLatency += e.latency_ms;
+    totalLatency += finiteNumber(e.latency_ms);
   }
   stats.avgLatency = events.length ? Math.round(totalLatency / events.length) : 0;
   return stats;
@@ -121,9 +126,9 @@ export function buildDailySeries(events: DbUsageEvent[], days = 14) {
     if (map.has(key)) {
       const row = map.get(key)!;
       row.requests += 1;
-      row.cost += Number(e.cost);
-      row.savings += Number(e.savings);
-      row.tokens += e.total_tokens;
+      row.cost += finiteNumber(e.cost);
+      row.savings += finiteNumber(e.savings);
+      row.tokens += finiteNumber(e.total_tokens);
     }
   }
   return Array.from(map.entries()).map(([date, v]) => ({ date, ...v }));
@@ -181,9 +186,9 @@ export function buildProviderDetailSeries(events: DbUsageEvent[]): ProviderDetai
     }
     const row = map.get(p)!;
     row.requests += 1;
-    row.tokens += e.total_tokens;
-    row.cost += Number(e.cost);
-    row.savings += Number(e.savings);
+    row.tokens += finiteNumber(e.total_tokens);
+    row.cost += finiteNumber(e.cost);
+    row.savings += finiteNumber(e.savings);
     if (e.cache_hit) row.cacheHits += 1;
     if (e.skill_hit) row.skillHits += 1;
   }
@@ -191,7 +196,7 @@ export function buildProviderDetailSeries(events: DbUsageEvent[]): ProviderDetai
   for (const row of rows) {
     const providerEvents = events.filter((e) => e.provider === row.provider);
     row.avgLatency = providerEvents.length
-      ? Math.round(providerEvents.reduce((s, e) => s + e.latency_ms, 0) / providerEvents.length)
+      ? Math.round(providerEvents.reduce((s, e) => s + finiteNumber(e.latency_ms), 0) / providerEvents.length)
       : 0;
   }
   rows.sort((a, b) => b.requests - a.requests);
@@ -231,15 +236,15 @@ export function buildModelDetailSeries(events: DbUsageEvent[]): ModelDetail[] {
     }
     const row = map.get(m)!;
     row.requests += 1;
-    row.tokens += e.total_tokens;
-    row.cost += Number(e.cost);
-    row.savings += Number(e.savings);
+    row.tokens += finiteNumber(e.total_tokens);
+    row.cost += finiteNumber(e.cost);
+    row.savings += finiteNumber(e.savings);
   }
   const rows = Array.from(map.values());
   for (const row of rows) {
     const modelEvents = events.filter((e) => e.model === row.model);
     row.avgLatency = modelEvents.length
-      ? Math.round(modelEvents.reduce((s, e) => s + e.latency_ms, 0) / modelEvents.length)
+      ? Math.round(modelEvents.reduce((s, e) => s + finiteNumber(e.latency_ms), 0) / modelEvents.length)
       : 0;
   }
   rows.sort((a, b) => b.requests - a.requests);
