@@ -75,9 +75,14 @@ function reasonForUpstreamStatus(status: number): string {
 }
 
 export async function POST(request: Request) {
-  const form = await request.formData().catch(() => null);
-  if (!form) return Response.json({ error: 'Invalid chat request' }, { status: 400 });
-  const operation = form.get('operation') === 'compare' ? 'compare' : 'chat';
+  const isJson = request.headers.get('content-type')?.includes('application/json') ?? false;
+  const payload = isJson
+    ? await request.json().catch(() => null) as Record<string, unknown> | null
+    : await request.formData().catch(() => null);
+  if (!payload) return Response.json({ error: 'Invalid chat request' }, { status: 400 });
+
+  const value = (key: string) => payload instanceof FormData ? payload.get(key) : payload[key];
+  const operation = value('operation') === 'compare' ? 'compare' : 'chat';
   const authorization = await authorize(operation === 'compare' ? 'compare.use' : 'chat.use');
   if (authorization.response) return authorization.response;
 
@@ -89,24 +94,27 @@ export async function POST(request: Request) {
 
   let contextValue: unknown;
   try {
-    contextValue = JSON.parse(String(form.get('context') ?? '[]'));
+    const rawContext = value('context');
+    contextValue = typeof rawContext === 'string' ? JSON.parse(rawContext) : rawContext ?? [];
   } catch {
     return Response.json({ error: 'Invalid chat request' }, { status: 400 });
   }
 
   const parsed = fieldsSchema.safeParse({
-    modelId: form.get('modelId'),
-    systemInstruction: form.get('systemInstruction'),
-    prompt: form.get('prompt'),
+    modelId: value('modelId'),
+    systemInstruction: value('systemInstruction'),
+    prompt: value('prompt'),
     context: contextValue,
-    imageConsent: form.get('imageConsent') === 'true',
+    imageConsent: value('imageConsent') === true || value('imageConsent') === 'true',
     operation,
   });
   if (!parsed.success) {
     return Response.json({ error: 'Invalid chat request' }, { status: 400 });
   }
 
-  const imageFiles = form.getAll('images').filter((entry): entry is File => entry instanceof File);
+  const imageFiles = payload instanceof FormData
+    ? payload.getAll('images').filter((entry): entry is File => entry instanceof File)
+    : [];
   if (imageFiles.length > MAX_IMAGES || imageFiles.some((file) => !ALLOWED_IMAGE_TYPES.has(file.type) || file.size > MAX_IMAGE_BYTES)) {
     return Response.json({ error: 'Invalid image attachment' }, { status: 400 });
   }

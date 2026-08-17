@@ -29,6 +29,8 @@ function describeHttpFailure(status: number): string {
       return 'access to the requested model was denied';
     case 404:
       return 'the app could not find its /api/chat endpoint; restart the local server or redeploy the latest application build';
+    case 413:
+      return 'the chat request was too large; attach a smaller file or ask about a more specific section';
     case 408:
       return 'the request to the AI provider timed out';
     case 429:
@@ -59,19 +61,36 @@ export async function generateResponse(
   onChunk: (chunk: string) => void
 ): Promise<RespondResult> {
   try {
-    const form = new FormData();
-    form.set('modelId', input.model.id);
-    form.set('systemInstruction', input.systemInstruction);
-    form.set('prompt', input.optimizedPrompt);
-    form.set('context', JSON.stringify(input.context));
-    form.set('imageConsent', String(Boolean(input.imageConsent)));
-    form.set('operation', input.operation ?? 'chat');
-    for (const image of input.images ?? []) {
-      const blob = await (await fetch(image.dataUrl)).blob();
-      form.append('images', blob, image.name);
+    const images = input.images ?? [];
+    let body: BodyInit;
+    let headers: HeadersInit | undefined;
+
+    if (images.length) {
+      const form = new FormData();
+      form.set('modelId', input.model.id);
+      form.set('systemInstruction', input.systemInstruction);
+      form.set('prompt', input.optimizedPrompt);
+      form.set('context', JSON.stringify(input.context));
+      form.set('imageConsent', String(Boolean(input.imageConsent)));
+      form.set('operation', input.operation ?? 'chat');
+      for (const image of images) {
+        const blob = await (await fetch(image.dataUrl)).blob();
+        form.append('images', blob, image.name);
+      }
+      body = form;
+    } else {
+      headers = { 'Content-Type': 'application/json' };
+      body = JSON.stringify({
+        modelId: input.model.id,
+        systemInstruction: input.systemInstruction,
+        prompt: input.optimizedPrompt,
+        context: input.context,
+        imageConsent: false,
+        operation: input.operation ?? 'chat',
+      });
     }
 
-    const response = await fetch('/api/chat', { method: 'POST', body: form });
+    const response = await fetch('/api/chat', { method: 'POST', headers, body });
 
     if (!response.ok || !response.body) {
       const details = await response.json().catch(() => null) as { error?: string } | null;
