@@ -8,7 +8,15 @@ import { isAuthConfigured } from '@/lib/auth/session';
 
 export const runtime = 'nodejs';
 
-const requestSchema = z.object({ email: z.string().email() });
+const mobileSchema = z.object({
+  redirectUri: z.literal('reeka:///auth/callback'),
+  codeChallenge: z.string().regex(/^[A-Za-z0-9_-]{43,128}$/),
+  state: z.string().regex(/^[A-Za-z0-9_-]{16,256}$/),
+});
+const requestSchema = z.object({
+  email: z.string().email(),
+  mobile: mobileSchema.optional(),
+});
 const recentRequests = new Map<string, number>();
 
 export async function POST(request: Request) {
@@ -30,7 +38,7 @@ export async function POST(request: Request) {
   }
   recentRequests.set(rateKey, Date.now());
 
-  const token = createMagicLinkToken(email);
+  const token = createMagicLinkToken(email, parsed.data.mobile);
   const link = `${getPublicOrigin(request)}/api/auth/magic-link/verify?token=${encodeURIComponent(token)}`;
   try {
     await sendMagicLink(email, link);

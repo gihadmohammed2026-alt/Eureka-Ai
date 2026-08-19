@@ -3,7 +3,7 @@
 // runtime that middleware.ts runs on — no JWT library needed.
 
 export const SESSION_COOKIE_NAME = 'reeka_session';
-const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
 const encoder = new TextEncoder();
 
@@ -27,8 +27,8 @@ async function getSigningKey(): Promise<CryptoKey> {
   return crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
 }
 
-export async function createSessionToken(email: string): Promise<string> {
-  const payload = { email, exp: Date.now() + SESSION_TTL_MS };
+export async function createSessionToken(email: string, expiresAt = Date.now() + SESSION_TTL_MS): Promise<string> {
+  const payload = { email, exp: expiresAt };
   const payloadPart = base64UrlEncode(encoder.encode(JSON.stringify(payload)));
   const key = await getSigningKey();
   const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(payloadPart));

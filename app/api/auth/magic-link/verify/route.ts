@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { isAllowedEmail } from '@/lib/auth/domain';
 import { verifyMagicLinkToken } from '@/lib/auth/magic-link';
+import { createMobileExchangeCode } from '@/lib/auth/mobile';
 import { getPublicOrigin } from '@/lib/auth/origin';
 import { createSessionToken, SESSION_COOKIE_NAME } from '@/lib/auth/session';
 import { ensureUser } from '@/lib/auth/users';
@@ -16,6 +17,14 @@ export async function GET(request: Request) {
   }
 
   ensureUser(result.email);
+  if (result.mobile) {
+    const code = createMobileExchangeCode(result.email, result.mobile.codeChallenge);
+    const callback = new URL(result.mobile.redirectUri);
+    callback.searchParams.set('code', code);
+    callback.searchParams.set('state', result.mobile.state);
+    return NextResponse.redirect(callback);
+  }
+
   const sessionToken = await createSessionToken(result.email);
   const response = NextResponse.redirect(`${origin}/`);
   response.cookies.set(SESSION_COOKIE_NAME, sessionToken, {
