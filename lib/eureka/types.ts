@@ -5,6 +5,7 @@ export type ProviderId =
   | 'claude'
   | 'gemini'
   | 'deepseek'
+  | 'zai'
   | 'qwen'
   | 'mistral'
   | 'codex'

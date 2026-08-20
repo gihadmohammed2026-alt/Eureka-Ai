@@ -36,6 +36,7 @@ const MODEL_MAP: Record<string, string> = {
   'claude-3-haiku': '~anthropic/claude-haiku-latest',
   'gemini-1.5-flash': '~google/gemini-flash-latest',
   'gemini-1.5-pro': '~google/gemini-pro-latest',
+  'glm-5.2': 'z-ai/glm-5.2',
   'deepseek-chat': 'deepseek/deepseek-chat',
   'deepseek-reasoner': 'deepseek/deepseek-r1',
   'qwen-max': 'qwen/qwen3-max',

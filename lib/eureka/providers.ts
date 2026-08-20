@@ -117,6 +117,24 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
       },
     ],
   },
+  zai: {
+    id: 'zai',
+    label: 'Z.ai',
+    color: '#2f6bff',
+    models: [
+      {
+        id: 'glm-5.2',
+        label: 'GLM 5.2',
+        provider: 'zai',
+        contextWindow: 1050000,
+        inputCostPer1k: 0.00095,
+        outputCostPer1k: 0.003,
+        strengths: ['programming', 'reasoning', 'analysis', 'long documents', 'agent tasks'],
+        speed: 'slow',
+        reasoning: 'high',
+      },
+    ],
+  },
   qwen: {
     id: 'qwen',
     label: 'Qwen',

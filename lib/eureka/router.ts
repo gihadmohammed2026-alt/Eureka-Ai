@@ -13,6 +13,8 @@ const CATEGORY_PREFERENCES: Record<string, ProviderId[]> = {
   knowledge: ['gemini', 'openai', 'claude'],
 };
 
+const GLM_CATEGORIES = new Set(['programming', 'reasoning', 'analysis']);
+
 const REASONING_TIER: Record<string, 'low' | 'medium' | 'high'> = {
   low: 'low',
   medium: 'medium',
@@ -30,9 +32,16 @@ function modelReasoningSufficient(
 export function routeRequest(
   classification: Classification
 ): RouteDecision {
-  const preferredProviders =
+  const categoryProviders =
     CATEGORY_PREFERENCES[classification.category] ||
     CATEGORY_PREFERENCES.simple;
+  const shouldPreferGlm = GLM_CATEGORIES.has(classification.category) &&
+    (classification.complexity === 'high' ||
+      classification.complexity === 'expert' ||
+      classification.estimatedInputTokens >= 3000);
+  const preferredProviders = shouldPreferGlm
+    ? ['zai' as const, ...categoryProviders.filter((provider) => provider !== 'zai')]
+    : categoryProviders;
 
   const required = REASONING_TIER[classification.requiredReasoning] || 'low';
 

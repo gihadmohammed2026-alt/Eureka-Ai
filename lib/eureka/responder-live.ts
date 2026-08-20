@@ -50,6 +50,7 @@ function providerFromModel(model: string, fallback: ProviderId): ProviderId {
   if (model.startsWith('anthropic/')) return 'claude';
   if (model.startsWith('google/')) return 'gemini';
   if (model.startsWith('deepseek/')) return 'deepseek';
+  if (model.startsWith('z-ai/')) return 'zai';
   if (model.startsWith('qwen/')) return 'qwen';
   if (model.startsWith('mistralai/')) return 'mistral';
   if (model.startsWith('openrouter/')) return 'openrouter';
