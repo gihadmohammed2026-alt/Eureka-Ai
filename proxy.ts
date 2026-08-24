@@ -4,8 +4,9 @@ import { isAllowedEmail } from '@/lib/auth/domain';
 
 // Paths reachable without a session: the login page itself, every auth API
 // route, the OAuth callback, and the two diagnostic probes that uptime
-// monitors hit without a browser session.
-const PUBLIC_PATHS = ['/login', '/auth/callback', '/api/auth/', '/api/health', '/api/ready'];
+// monitors hit without a browser session. The privacy page must also remain
+// public so app-store reviewers and users can read it without an account.
+const PUBLIC_PATHS = ['/login', '/privacy', '/auth/callback', '/api/auth/', '/api/health', '/api/ready'];
 
 export async function proxy(request: NextRequest) {
   // Open demo mode is a development convenience only. Production must never
