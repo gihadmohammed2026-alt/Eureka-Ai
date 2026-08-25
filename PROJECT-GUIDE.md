@@ -1,20 +1,20 @@
-# Eureka AI Project Overview
+# Eureka AI Website Project Overview
 
-Eureka AI turns fragmented AI tools and workflows into one trusted workspace for conversation, research, comparison, content creation, document processing, analytics, and reusable business productivity.
+Eureka AI is a web-based artificial intelligence workspace that brings conversational AI, research, model comparison, image generation, document workflows, analytics, and reusable productivity tools into one secure experience for individuals and teams.
 
-## Eureka AI is being built as that intelligent operating system
+## Eureka AI is being built as an intelligent web workspace
 
-- Connect users to multiple AI models and providers through one secure interface.
-- Preserve conversations and analysis so work can continue across web and mobile.
-- Combine chat, research, comparison, image creation, and document generation.
-- Give teams reusable skills, templates, analytics, budgets, and administrative controls.
-- Turn AI responses into recommendations, reports, images, PDFs, Word documents, and structured knowledge.
+- Provide one interface for AI chat, research, comparison, image creation, and document generation.
+- Connect users to multiple AI models and providers through a controlled backend.
+- Preserve authenticated conversations, analysis, and user activity.
+- Give administrators visibility into usage, budgets, users, and provider configuration.
+- Turn AI responses into reports, PDFs, Word documents, images, and reusable knowledge.
 
 ## Core SaaS Platform
 
-- Responsive Next.js web application and backend API services.
-- Authentication using email and password, magic links, Google sign-in, and mobile session exchange.
-- Shared account identity and synchronized chat history across the website and mobile application.
+- Responsive Next.js website and backend API services.
+- Authentication using email and password, magic links, and Google sign-in where configured.
+- Persistent account identity and authenticated conversation history.
 - Role-aware access foundation for Owner, Admin, and Member users.
 - User profiles, application settings, provider preferences, sign-out, and account deletion.
 - Privacy policy, AI-response reporting, health-check, and production-readiness endpoints.
@@ -23,10 +23,10 @@ Eureka AI turns fragmented AI tools and workflows into one trusted workspace for
 ## AI Chat and Conversation Workspace
 
 - Streaming conversational AI with multiple model and provider support.
-- Persistent conversations with titles, messages, timestamps, and authenticated user ownership.
+- Persistent conversations with titles, messages, timestamps, and authenticated ownership.
 - Create, rename, reopen, continue, and delete conversation workflows.
 - Attachments for supported documents, text files, PDFs, and images.
-- Server-side extraction so document content can be included safely in AI requests.
+- Server-side extraction allows supported document content to be used safely in AI requests.
 - Markdown responses, code blocks, copying, sharing, and response reporting.
 - Conversation context is retained without storing generated files or raw file bytes in chat history.
 
@@ -41,28 +41,28 @@ Eureka AI turns fragmented AI tools and workflows into one trusted workspace for
 
 ## Image and Document Generation
 
-- Backend-controlled image generation without exposing provider credentials to clients.
+- Backend-controlled image generation without exposing provider credentials to the browser.
 - Generated-image preview and download workflows.
 - PDF and Word report generation for supported AI content and structured outputs.
 - Export-friendly formatting for headings, paragraphs, lists, tables, and report sections.
 - Temporary file handling keeps large generated binaries outside conversation storage.
-- Clear error handling for unavailable providers, models, attachments, and export services.
+- Clear errors are returned for unavailable providers, models, attachments, and export services.
 
 ## Skills, Templates, and Productivity
 
 - Reusable skills guide AI behavior for specialized tasks and workflows.
 - Prompt templates cover business, writing, analysis, planning, and productivity use cases.
-- Template discovery and launch paths are integrated into the application.
-- The architecture can be extended with new skills, templates, providers, and output formats.
-- Obsidian-compatible workflows support structured Markdown knowledge and project documentation.
+- Template discovery and launch paths are integrated into the website.
+- The architecture supports additional skills, templates, providers, and output formats.
+- Obsidian-compatible documentation supports structured project knowledge and handover.
 
 ## Data, Storage, and User History
 
 - Authenticated storage associates conversations and activity with the correct user.
-- Conversation and message APIs synchronize history between website and mobile.
+- Conversation and message APIs provide persistent website history.
 - Text messages and small analytics records may be retained while generated binaries remain outside chat storage.
 - Backend authorization checks enforce user-level data isolation.
-- Account deletion supports removal of the account and associated stored data.
+- Account deletion supports removal of an account and its associated stored data.
 - Production data and environment configuration remain separate from deployment artifacts.
 
 ## Analytics, Administration, and Cost Control
@@ -72,7 +72,7 @@ Eureka AI turns fragmented AI tools and workflows into one trusted workspace for
 - Budgets and provider monitoring help prevent unexpected AI costs.
 - Health and readiness endpoints support production monitoring.
 - Diagnostics cover authentication, AI providers, attachments, storage, and exports.
-- Product or marketing analytics can be added without exposing secret keys in clients.
+- Product or marketing analytics can be added without exposing server secrets.
 
 ## AI Providers and Model Routing
 
@@ -81,34 +81,23 @@ Eureka AI turns fragmented AI tools and workflows into one trusted workspace for
 - API credentials and provider configuration are managed on the backend.
 - Model selection and fallback behavior can vary by feature and provider availability.
 - Provider failures are normalized into understandable application messages.
-- Provider and model preferences are presented consistently through application settings.
-
-## Mobile Experience
-
-- Flutter application for Android and iOS connected to the Eureka AI backend.
-- Native access to authentication, Chat, Research, Compare, images, attachments, and history.
-- Mobile dashboard, analytics, profile, settings, providers, skills, templates, and Obsidian workflows.
-- Device file picker, download, and sharing support.
-- Environment-aware API configuration supports local, testing, and production environments.
-- Google Play App Bundle and iOS project foundations support mobile-store distribution.
+- Provider and model preferences are presented consistently through website settings.
 
 ## Security and Privacy
 
-- API keys and secrets remain in server environment variables and are excluded from Git and client apps.
+- API keys and secrets remain in server environment variables and are excluded from Git and browser code.
 - HTTPS protects production data in transit.
 - Private APIs validate authenticated sessions before returning user data.
-- Mobile authentication exchanges browser sign-in state through a controlled backend route.
-- Privacy, data-safety, account deletion, access instructions, and AI reporting support store compliance.
+- Privacy, data-safety, account deletion, access instructions, and AI reporting support compliance requirements.
 - Deployment packages exclude secrets, production data, temporary files, dependencies, and unnecessary build outputs.
 
-## Deployment and Distribution
+## Deployment
 
 - Next.js standalone builds support cPanel and Phusion Passenger deployment.
 - Restart handling and public health checks support deployment verification.
-- GitHub repositories provide version control for website/backend and mobile development.
+- GitHub provides version control for website and backend development.
 - Separate local, test, and production settings reduce environment crossover.
-- Android releases use signed App Bundles for Google Play.
-- iOS releases require Apple signing, Xcode archive validation, TestFlight, and App Store Connect.
+- Production releases require dependency installation, a validated build, service restart, and endpoint checks.
 
 ## Documentation and Handover
 
@@ -119,6 +108,6 @@ Eureka AI turns fragmented AI tools and workflows into one trusted workspace for
 
 ## Current Product Direction
 
-Eureka AI is a practical AI productivity platform rather than a single chatbot. Its value comes from combining multiple AI workflows, persistent cross-device history, exportable outputs, administrative controls, reusable skills, and provider flexibility in one branded web and mobile ecosystem.
+Eureka AI is positioned as a practical web-based AI productivity platform rather than a single chatbot. Its value comes from combining multiple AI workflows, persistent history, exportable outputs, administrative controls, reusable skills, and provider flexibility in one branded website.
 
-Future development can extend organization workspaces, collaboration, subscription billing, advanced knowledge retrieval, richer analytics, additional providers, automated testing, and mobile distribution.
+Future development can extend organization workspaces, collaboration, subscription billing, advanced knowledge retrieval, richer analytics, additional providers, and stronger automated testing.
