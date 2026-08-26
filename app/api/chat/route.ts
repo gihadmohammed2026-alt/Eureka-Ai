@@ -30,6 +30,7 @@ const MODEL_MAP: Record<string, string> = {
 };
 
 const DISABLED_MODEL_IDS = new Set(['glm-5.2', 'glm-5.3']);
+const MODEL_NOT_FOUND_FALLBACK = '~google/gemini-flash-latest';
 
 export async function POST(request: Request) {
   const apiKey = process.env.OPENROUTER_API_KEY;
@@ -70,6 +71,10 @@ export async function POST(request: Request) {
   let upstream: Response;
   try {
     upstream = await callOpenRouter(model);
+    if (upstream.status === 404 && model !== MODEL_NOT_FOUND_FALLBACK) {
+      model = MODEL_NOT_FOUND_FALLBACK;
+      upstream = await callOpenRouter(model);
+    }
     if (upstream.status === 402 && model !== 'openrouter/free') {
       model = 'openrouter/free';
       upstream = await callOpenRouter(model);
@@ -83,9 +88,10 @@ export async function POST(request: Request) {
 
   if (!upstream.ok || !upstream.body) {
     const details = await upstream.json().catch(() => null) as { error?: { message?: string } } | null;
+    const responseStatus = upstream.status === 404 ? 502 : (upstream.status || 502);
     return Response.json(
       { error: details?.error?.message ?? `OpenRouter request failed (${upstream.status})` },
-      { status: upstream.status || 502 }
+      { status: responseStatus }
     );
   }
 
