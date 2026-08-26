@@ -26,8 +26,10 @@ const MODEL_MAP: Record<string, string> = {
   'mistral-large': 'mistralai/mistral-large',
   'mistral-small': 'mistralai/mistral-small',
   'codex-mini': '~openai/gpt-mini-latest',
-  auto: 'openrouter/auto',
+  auto: 'google/gemini-2.5-flash',
 };
+
+const DISABLED_MODEL_IDS = new Set(['glm-5.2', 'glm-5.3']);
 
 export async function POST(request: Request) {
   const apiKey = process.env.OPENROUTER_API_KEY;
@@ -41,7 +43,13 @@ export async function POST(request: Request) {
   }
 
   const { modelId, systemInstruction, prompt, context } = parsed.data;
-  let model = MODEL_MAP[modelId] ?? 'openrouter/auto';
+  if (DISABLED_MODEL_IDS.has(modelId)) {
+    return Response.json(
+      { error: 'The selected GLM model is temporarily disabled. Choose another model and try again.' },
+      { status: 400 }
+    );
+  }
+  let model = MODEL_MAP[modelId] ?? MODEL_MAP.auto;
   const messages = [
     { role: 'system', content: systemInstruction },
     ...context,
